@@ -66,7 +66,7 @@ export type CadenaFarmaceutica =
   | "Independiente"
   | "Otra";
 
-// === CAPAS DE OTROS VERTICALES (bencineras, conveniencia, ferreterías) ===
+// === CAPAS DE OTROS VERTICALES (bencineras, conveniencia, ferreterías, mascotas) ===
 
 /**
  * Una estación de servicio del maestro CNE (scripts/exportar_verticales_app.py).
@@ -172,6 +172,39 @@ export type SegmentoFerreteria = "cadena" | "independiente";
 export type FormatoFerreteria = "hogar" | "constructor" | "ferreteria";
 
 export type TipoDireccionSII = "CASA MATRIZ" | "SUCURSAL" | "DOMICILIO";
+
+/**
+ * Una tienda de mascotas del maestro (buscador de cada marca). Los petshops
+ * independientes del SII no llegan a la app: son solo densidad por comuna.
+ */
+export interface TiendaMascotas {
+  id: string;
+  nombre: string;
+  cadena: MarcaMascotas;
+  tipo: SegmentoMascotas;
+  /** Un solo valor: ninguna marca publica por tienda si tiene clínica. */
+  formato: FormatoMascotas;
+  direccion: string;
+  comuna: string;
+  cod_comuna?: number;
+  region: string;
+  lat: number;
+  lon: number;
+  /** Lo que la marca publica de la tienda, separado por '|'. */
+  servicios?: string;
+  coord_dudosa?: boolean;
+  estado?: EstadoLocal;
+  cerrada_desde?: string;
+  /** Fecha del dato, 'AAAA-MM-DD' (captura del buscador). */
+  fecha_dato?: string;
+  fecha_corte?: string;
+}
+
+export type MarcaMascotas = "SuperZoo" | "Club de Perros y Gatos" | "Tus Mascotas" | "Razas Pet";
+
+export type SegmentoMascotas = "cadena";
+
+export type FormatoMascotas = "petshop";
 
 // === DEMOGRAFÍA ===
 

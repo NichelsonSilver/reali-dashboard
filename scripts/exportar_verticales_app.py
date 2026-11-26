@@ -1,7 +1,7 @@
 """
-exportar_verticales_app.py — Maestros de bencineras, conveniencia y ferreterías → base de la app.
+exportar_verticales_app.py — Maestros de bencineras, conveniencia, ferreterías y mascotas → base de la app.
 
-Mismo papel que exportar_farmacias_app.py para los verticales 2, 3 y 4: la
+Mismo papel que exportar_farmacias_app.py para los verticales 2 a 5: la
 traducción dominio → UI vive acá y solo acá (`lng` → `lon`, `nombre_local` →
 `nombre`, región oficial → corta con la misma REGION_CORTA, sin fallback).
 
@@ -25,7 +25,7 @@ tools/generar_demo.py, que recorta la muestra publicable.
 Uso:
     python scripts/exportar_verticales_app.py \
         --bencineras  SCRAPER/BENCINERAS/EXCEL_WS/MAESTRO_BENCINERAS_<corte>.xlsx \
-        --conveniencia SCRAPER/CONVENIENCIA/EXCEL_WS/MAESTRO_CONVENIENCIA_<corte>.xlsx         --ferreterias SCRAPER/FERRETERIAS/EXCEL_WS/MAESTRO_FERRETERIAS_<corte>.xlsx
+        --conveniencia SCRAPER/CONVENIENCIA/EXCEL_WS/MAESTRO_CONVENIENCIA_<corte>.xlsx         --ferreterias SCRAPER/FERRETERIAS/EXCEL_WS/MAESTRO_FERRETERIAS_<corte>.xlsx         --mascotas    SCRAPER/MASCOTAS/EXCEL_WS/MAESTRO_MASCOTAS_<corte>.xlsx
     # --verificar: valida sin escribir
 """
 
@@ -45,8 +45,8 @@ RAIZ = Path(__file__).resolve().parents[1]
 MAESTROS = RAIZ / "datos_maestros"
 
 # Esquemas que consumen src/hooks/useCapasVerticales.ts. Cambiarlos obliga a
-# tocar `Bencinera` / `TiendaConveniencia` / `Ferreteria` en src/types.ts en el
-# mismo commit.
+# tocar `Bencinera` / `TiendaConveniencia` / `Ferreteria` / `TiendaMascotas` en
+# src/types.ts en el mismo commit.
 ESQUEMA_BENCINERAS = ["id", "nombre", "cadena", "tipo", "formato", "direccion",
                       "comuna", "cod_comuna", "region", "lat", "lon", "combustibles",
                       "atencion", "electrolinera", "coord_dudosa", "estado",
@@ -60,11 +60,17 @@ ESQUEMA_FERRETERIAS = ["id", "nombre", "cadena", "tipo", "formato", "direccion",
                        "tipo_direccion", "coord_dudosa", "estado", "cerrada_desde",
                        "fecha_dato", "fecha_corte"]
 
+ESQUEMA_MASCOTAS = ["id", "nombre", "cadena", "tipo", "formato", "direccion",
+                    "comuna", "cod_comuna", "region", "lat", "lon", "servicios",
+                    "coord_dudosa", "estado", "cerrada_desde", "fecha_dato", "fecha_corte"]
+
 TIPOS_BENCINERAS = {"mayorista", "regional", "independiente"}
 FORMATOS_BENCINERAS = {"combustible", "gas_vehicular", "sin_dato"}
 FORMATOS_CONVENIENCIA = {"calle", "bencinera"}
 TIPOS_FERRETERIAS = {"cadena", "independiente"}
 FORMATOS_FERRETERIAS = {"hogar", "constructor", "ferreteria"}
+TIPOS_MASCOTAS = {"cadena"}
+FORMATOS_MASCOTAS = {"petshop"}
 TIPOS_DIRECCION = {"", "CASA MATRIZ", "SUCURSAL", "DOMICILIO"}
 
 
@@ -133,6 +139,16 @@ def traducir_ferreterias(maestro):
     return df[ESQUEMA_FERRETERIAS]
 
 
+def traducir_mascotas(maestro):
+    df = pd.DataFrame({
+        **_comunes(maestro),
+        "tipo":       maestro["tipo"],
+        "servicios":  _texto(maestro["servicios"]),
+        "fecha_dato": _fecha_de_fuente(maestro),
+    })
+    return df[ESQUEMA_MASCOTAS]
+
+
 def validar(df, maestro, tipos=None, formatos=None):
     """(problemas, avisos), con el mismo criterio que farmacias: un problema
     para el export, un aviso se publica igual para que se vea."""
@@ -176,6 +192,7 @@ VERTICALES = {
     "bencineras":   (traducir_bencineras, TIPOS_BENCINERAS, FORMATOS_BENCINERAS),
     "conveniencia": (traducir_conveniencia, None, FORMATOS_CONVENIENCIA),
     "ferreterias":  (traducir_ferreterias, TIPOS_FERRETERIAS, FORMATOS_FERRETERIAS),
+    "mascotas":     (traducir_mascotas, TIPOS_MASCOTAS, FORMATOS_MASCOTAS),
 }
 
 
@@ -205,14 +222,15 @@ def exportar(vertical, maestro_path, salida, solo_verificar=False):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="Maestros de bencineras, conveniencia y ferreterías → base de la app")
+    ap = argparse.ArgumentParser(description="Maestros de los verticales → base de la app")
     ap.add_argument("--bencineras", help="MAESTRO_BENCINERAS_<corte>.xlsx")
     ap.add_argument("--conveniencia", help="MAESTRO_CONVENIENCIA_<corte>.xlsx")
     ap.add_argument("--ferreterias", help="MAESTRO_FERRETERIAS_<corte>.xlsx")
+    ap.add_argument("--mascotas", help="MAESTRO_MASCOTAS_<corte>.xlsx")
     ap.add_argument("--verificar", action="store_true", help="valida sin escribir; exit 1 si hay problemas")
     args = ap.parse_args()
-    if not (args.bencineras or args.conveniencia or args.ferreterias):
-        ap.error("indica al menos uno de --bencineras, --conveniencia, --ferreterias")
+    if not any(getattr(args, v) for v in VERTICALES):
+        ap.error("indica al menos uno de " + ", ".join(f"--{v}" for v in VERTICALES))
     problemas = []
     for vertical in VERTICALES:
         ruta = getattr(args, vertical)

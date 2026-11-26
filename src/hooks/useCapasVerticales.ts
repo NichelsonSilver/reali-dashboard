@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import Papa from "papaparse";
 import {
   Bencinera, EstadoLocal, Ferreteria, FormatoBencinera, FormatoConveniencia,
-  FormatoFerreteria, MarcaConveniencia, MarcaFerreteria, SegmentoBencinera,
-  SegmentoFerreteria, TiendaConveniencia, TipoDireccionSII,
+  FormatoFerreteria, FormatoMascotas, MarcaConveniencia, MarcaFerreteria, MarcaMascotas,
+  SegmentoBencinera, SegmentoFerreteria, SegmentoMascotas, TiendaConveniencia, TiendaMascotas,
+  TipoDireccionSII,
 } from "../types";
 
 // Las capas de otros verticales se piden recién al encenderlas: el
@@ -13,6 +14,7 @@ const CARGAS = {
   bencineras: () => import("../data/bencineras.csv?raw").then((m) => m.default),
   conveniencia: () => import("../data/conveniencia.csv?raw").then((m) => m.default),
   ferreterias: () => import("../data/ferreterias.csv?raw").then((m) => m.default),
+  mascotas: () => import("../data/mascotas.csv?raw").then((m) => m.default),
 };
 type Capa = keyof typeof CARGAS;
 const cache = new Map<Capa, Promise<string>>();
@@ -69,6 +71,14 @@ const PARSERS = {
     tipo_direccion: texto(row.tipo_direccion) as TipoDireccionSII | undefined,
     fecha_dato: texto(row.fecha_dato),
   }),
+  mascotas: (row: Fila): TiendaMascotas => ({
+    ...base(row),
+    cadena: row.cadena?.trim() as MarcaMascotas,
+    tipo: row.tipo?.trim() as SegmentoMascotas,
+    formato: row.formato?.trim() as FormatoMascotas,
+    servicios: texto(row.servicios),
+    fecha_dato: texto(row.fecha_dato),
+  }),
 };
 
 function useCapa<T>(capa: Capa, activa: boolean, parse: (r: Fila) => T) {
@@ -104,4 +114,8 @@ export function useConveniencia(activa: boolean) {
 
 export function useFerreterias(activa: boolean) {
   return useCapa("ferreterias", activa, PARSERS.ferreterias);
+}
+
+export function useMascotas(activa: boolean) {
+  return useCapa("mascotas", activa, PARSERS.mascotas);
 }

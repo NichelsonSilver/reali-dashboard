@@ -22,6 +22,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RAIZ / "SCRAPER" / "MINSAL_scraper"))
 sys.path.insert(0, str(RAIZ / "SCRAPER" / "CONVENIENCIA"))
 sys.path.insert(0, str(RAIZ / "SCRAPER" / "FERRETERIAS"))
+sys.path.insert(0, str(RAIZ / "SCRAPER" / "MASCOTAS"))
 
 import pytest  # noqa: E402
 
@@ -100,12 +101,13 @@ def test_tipos_y_formatos_del_exportador_son_los_del_pipeline():
     assert exportar_farmacias_app.FORMATOS_VALIDOS == {f for _, f in CLASIFICACION.values()}
 
 
-# ── B4: capas de bencineras, conveniencia y ferreterías ───────────────────────────────────
+# ── B4: capas de bencineras, conveniencia, ferreterías y mascotas ───────────────────────────────────
 
 def test_verticales_exportador_coincide_con_sus_tipos():
     assert exportar_verticales_app.ESQUEMA_BENCINERAS == campos_interface("Bencinera")
     assert exportar_verticales_app.ESQUEMA_CONVENIENCIA == campos_interface("TiendaConveniencia")
     assert exportar_verticales_app.ESQUEMA_FERRETERIAS == campos_interface("Ferreteria")
+    assert exportar_verticales_app.ESQUEMA_MASCOTAS == campos_interface("TiendaMascotas")
 
 
 def test_csvs_de_verticales_publicados_respetan_el_esquema():
@@ -113,6 +115,7 @@ def test_csvs_de_verticales_publicados_respetan_el_esquema():
     assert cabecera(datos / "bencineras.csv") == exportar_verticales_app.ESQUEMA_BENCINERAS
     assert cabecera(datos / "conveniencia.csv") == exportar_verticales_app.ESQUEMA_CONVENIENCIA
     assert cabecera(datos / "ferreterias.csv") == exportar_verticales_app.ESQUEMA_FERRETERIAS
+    assert cabecera(datos / "mascotas.csv") == exportar_verticales_app.ESQUEMA_MASCOTAS
 
 
 def test_catalogos_de_verticales_igual_en_tipos_y_exportador():
@@ -121,6 +124,8 @@ def test_catalogos_de_verticales_igual_en_tipos_y_exportador():
                             ("FormatoConveniencia", exportar_verticales_app.FORMATOS_CONVENIENCIA),
                             ("SegmentoFerreteria", exportar_verticales_app.TIPOS_FERRETERIAS),
                             ("FormatoFerreteria", exportar_verticales_app.FORMATOS_FERRETERIAS),
+                            ("SegmentoMascotas", exportar_verticales_app.TIPOS_MASCOTAS),
+                            ("FormatoMascotas", exportar_verticales_app.FORMATOS_MASCOTAS),
                             ("TipoDireccionSII", exportar_verticales_app.TIPOS_DIRECCION - {""})):
         m = re.search(rf"export type {union} =(.*?);", TYPES, re.S)
         assert m and set(literales(m.group(1))) == catalogo, union
@@ -151,6 +156,22 @@ def test_marcas_de_ferreteria_iguales_en_pipeline_tipo_y_constantes():
     assert set(literales(union.group(1))) == pipeline, "types.ts ≠ TIPO"
     assert set(literales(lista.group(1))) == pipeline, "MARCAS_FERRETERIA ≠ TIPO"
     assert set(re.findall(r'"([^"]+)":', colores.group(1))) == pipeline
+
+
+@requiere_pipeline
+def test_marcas_de_mascotas_iguales_en_pipeline_tipo_y_constantes():
+    from maestro_mascotas import ADAPTADORES, CADENA, FORMATOS, TIPOS
+    union = re.search(r"export type MarcaMascotas =(.*?);", TYPES, re.S)
+    lista = re.search(r"export const MARCAS_MASCOTAS[^=]*= \[(.*?)\];", CONSTANTS, re.S)
+    colores = re.search(r"export const COLORES_MASCOTAS[^=]*= \{(.*?)\};", CONSTANTS, re.S)
+    assert union and lista and colores
+    pipeline = set(CADENA.values())
+    assert set(ADAPTADORES) == set(CADENA), "una marca del scraper sin cadena"
+    assert set(literales(union.group(1))) == pipeline, "types.ts ≠ CADENA"
+    assert set(literales(lista.group(1))) == pipeline, "MARCAS_MASCOTAS ≠ CADENA"
+    assert set(re.findall(r'"([^"]+)":', colores.group(1))) == pipeline
+    assert set(TIPOS) == exportar_verticales_app.TIPOS_MASCOTAS
+    assert set(FORMATOS) == exportar_verticales_app.FORMATOS_MASCOTAS
 
 
 # ── B1: la demografía tipada es la del CSV real ──────────────────────────────

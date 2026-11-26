@@ -2,15 +2,16 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { MapContainer, TileLayer, GeoJSON, useMap } from "react-leaflet";
 import type { Feature } from "geojson";
 import L from "leaflet";
-import { Bencinera, Farmacia, Ferreteria, TiendaConveniencia } from "../types";
+import { Bencinera, Farmacia, Ferreteria, TiendaConveniencia, TiendaMascotas } from "../types";
 import {
   COLORES_CADENA, ETIQUETA_SEGMENTO, LOGO_CADENA, EMAIL_REPORTES, TILES, type TileKey,
   COLORES_BANDERA, COLOR_BANDERA_OTRA, ETIQUETA_SEGMENTO_BENCINERA, ETIQUETA_FORMATO_BENCINERA,
   COLORES_CONVENIENCIA, ETIQUETA_FORMATO_CONVENIENCIA, MARCAS_CONVENIENCIA,
   COLORES_FERRETERIA, ETIQUETA_FORMATO_FERRETERIA, MARCAS_FERRETERIA,
+  COLORES_MASCOTAS, MARCAS_MASCOTAS,
 } from "../constants";
 import { useManzanasRM, type ManzanaProps } from "../hooks/useGeoCapas";
-import { useBencineras, useConveniencia, useFerreterias } from "../hooks/useCapasVerticales";
+import { useBencineras, useConveniencia, useFerreterias, useMascotas } from "../hooks/useCapasVerticales";
 import { dibujables } from "../utils/coordenadas";
 import {
   colorParaValor, CORTES, PALETA, ETIQUETA_VARIABLE, type VariableCoropleta,
@@ -120,7 +121,7 @@ function FarmaciasLayer({ farmacias, logosOn }: { farmacias: Farmacia[]; logosOn
 // ── Capas de otros verticales ────────────────────────────────────────────────
 // Forma propia por vertical para que no se confundan con las farmacias (círculos)
 // aunque compartan color: estación = cuadrado, tienda de conveniencia = rombo,
-// ferretería = triángulo.
+// ferretería = triángulo, tienda de mascotas = pentágono.
 
 const COMBUSTIBLE: Record<string, string> = {
   DI: "Diésel", KE: "Kerosene", GLP: "GLP", GNC: "GNC",
@@ -199,15 +200,37 @@ function popupFerreteria(f: Ferreteria, col: string): string {
   </div>`;
 }
 
-type Forma = "cuadrado" | "rombo" | "triangulo";
+function popupMascotas(t: TiendaMascotas, col: string): string {
+  const fecha = t.fecha_dato ? t.fecha_dato.split("-").reverse().join("-") : "";
+  return `<div class="fpopup">
+    <h4>${escapeHtml(t.nombre)}</h4>
+    <div class="addr">${escapeHtml(t.direccion)}</div>
+    ${avisoTemporal(t.estado, t.cerrada_desde)}
+    <div class="grid2">
+      ${fila("Marca", t.cadena, col)}
+      ${fila("Comuna", t.comuna)}
+      ${t.servicios ? fila("Servicios", t.servicios.split("|").join(" · ")) : ""}
+    </div>
+    ${fecha ? `<div class="addr" style="margin-top:6px">Dato del buscador de la marca al ${fecha}</div>` : ""}
+  </div>`;
+}
+
+type Forma = "cuadrado" | "rombo" | "triangulo" | "pentagono";
+
+// Formas que se dibujan como polígono SVG de 13×12 px (las otras son un div).
+const POLIGONO: Partial<Record<Forma, string>> = {
+  triangulo: "6.5,1 12,11 1,11",
+  pentagono: "6.5,0.8 12.2,4.9 10,11.4 3,11.4 0.8,4.9",
+};
 
 function marcaForma(col: string, forma: Forma, temporal: boolean) {
-  if (forma === "triangulo") {
+  const puntos = POLIGONO[forma];
+  if (puntos) {
     const relleno = temporal
       ? `fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="2 1.5"`
       : `fill="${col}" stroke="#fff" stroke-width="1.5"`;
     return L.divIcon({
-      html: `<svg width="13" height="12" viewBox="0 0 13 12" style="overflow:visible;filter:drop-shadow(0 0 0.5px rgba(0,0,0,.5))"><polygon points="6.5,1 12,11 1,11" ${relleno} stroke-linejoin="round"/></svg>`,
+      html: `<svg width="13" height="12" viewBox="0 0 13 12" style="overflow:visible;filter:drop-shadow(0 0 0.5px rgba(0,0,0,.5))"><polygon points="${puntos}" ${relleno} stroke-linejoin="round"/></svg>`,
       className: "", iconSize: [13, 12], iconAnchor: [6.5, 7], popupAnchor: [0, -7],
     });
   }
@@ -242,6 +265,7 @@ function PuntosLayer<T extends { lat: number; lon: number; estado?: string }>({
 const colorTienda = (t: TiendaConveniencia) => COLORES_CONVENIENCIA[t.cadena] ?? COLOR_BANDERA_OTRA;
 const colorEstacion = (b: Bencinera) => colorBandera(b.cadena);
 const colorFerreteria = (f: Ferreteria) => COLORES_FERRETERIA[f.cadena] ?? COLOR_BANDERA_OTRA;
+const colorMascotas = (t: TiendaMascotas) => COLORES_MASCOTAS[t.cadena] ?? COLOR_BANDERA_OTRA;
 
 interface ResultadoBusqueda { lat: number; lon: number; display: string; }
 
@@ -314,6 +338,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
   const [bencinerasOn, setBencinerasOn] = useState(false);
   const [convOn, setConvOn] = useState(false);
   const [ferrOn, setFerrOn] = useState(false);
+  const [mascOn, setMascOn] = useState(false);
   const [manzanasOn, setManzanasOn] = useState(false);
   const [comunasOn, setComunasOn] = useState(false);
   const [logosOn, setLogosOn] = useState(false);
@@ -355,6 +380,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
   const bencineras = useBencineras(bencinerasOn);
   const conveniencia = useConveniencia(convOn);
   const ferreterias = useFerreterias(ferrOn);
+  const mascotas = useMascotas(mascOn);
   // La capa cuenta todos los locales de la zona; dibuja los de punto confiable.
   const bencinerasZona = useMemo(
     () => enZona(bencineras.datos ?? [], region, comuna), [bencineras.datos, region, comuna]);
@@ -365,9 +391,13 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
   const ferrZona = useMemo(
     () => enZona(ferreterias.datos ?? [], region, comuna), [ferreterias.datos, region, comuna]);
   const ferrMapa = useMemo(() => dibujables(ferrZona), [ferrZona]);
+  const mascZona = useMemo(
+    () => enZona(mascotas.datos ?? [], region, comuna), [mascotas.datos, region, comuna]);
+  const mascMapa = useMemo(() => dibujables(mascZona), [mascZona]);
   const sinPunto = (bencinerasOn ? bencinerasZona.length - bencinerasMapa.length : 0)
     + (convOn ? convZona.length - convMapa.length : 0)
-    + (ferrOn ? ferrZona.length - ferrMapa.length : 0);
+    + (ferrOn ? ferrZona.length - ferrMapa.length : 0)
+    + (mascOn ? mascZona.length - mascMapa.length : 0);
   // Banderas con color propio que hay en la zona, para la leyenda.
   const banderasZona = useMemo(
     () => Object.keys(COLORES_BANDERA).filter((b) => bencinerasMapa.some((e) => e.cadena === b)),
@@ -378,6 +408,8 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
     () => MARCAS_CONVENIENCIA.filter((m) => convMapa.some((t) => t.cadena === m)), [convMapa]);
   const marcasFerrZona = useMemo(
     () => MARCAS_FERRETERIA.filter((m) => ferrMapa.some((f) => f.cadena === m)), [ferrMapa]);
+  const marcasMascZona = useMemo(
+    () => MARCAS_MASCOTAS.filter((m) => mascMapa.some((t) => t.cadena === m)), [mascMapa]);
 
   // Descarga manzanas cuando se activa cualquiera de las dos capas que lo necesita.
   const { data: manzanas, loading: loadingManz } = useManzanasRM(manzanasOn || comunasOn);
@@ -460,6 +492,9 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
         )}
         {ferrOn && (
           <PuntosLayer puntos={ferrMapa} color={colorFerreteria} forma="triangulo" popup={popupFerreteria} />
+        )}
+        {mascOn && (
+          <PuntosLayer puntos={mascMapa} color={colorMascotas} forma="pentagono" popup={popupMascotas} />
         )}
         <BuscadorEfecto resultado={resultadoBusqueda} />
       </MapContainer>
@@ -577,12 +612,20 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
           {conveniencia.error && <span style={{ color: "#C13B3B" }}>· error</span>}
         </label>
 
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.text2, cursor: "pointer", marginBottom: 8 }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.text2, cursor: "pointer", marginBottom: 4 }}>
           <input type="checkbox" checked={ferrOn} onChange={(e) => setFerrOn(e.target.checked)} />
           <svg width="10" height="9" viewBox="0 0 10 9" style={{ flexShrink: 0 }}><polygon points="5,0 10,9 0,9" fill={C.text3} /></svg>
           Ferreterías
           {ferreterias.loading && <span style={{ color: C.text3 }}>· cargando…</span>}
           {ferreterias.error && <span style={{ color: "#C13B3B" }}>· error</span>}
+        </label>
+
+        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.text2, cursor: "pointer", marginBottom: 8 }}>
+          <input type="checkbox" checked={mascOn} onChange={(e) => setMascOn(e.target.checked)} />
+          <svg width="10" height="10" viewBox="0 0 10 10" style={{ flexShrink: 0 }}><polygon points="5,0 10,3.8 8.1,10 1.9,10 0,3.8" fill={C.text3} /></svg>
+          Tiendas de mascotas
+          {mascotas.loading && <span style={{ color: C.text3 }}>· cargando…</span>}
+          {mascotas.error && <span style={{ color: "#C13B3B" }}>· error</span>}
         </label>
 
         <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.text3, marginBottom: 6 }}>
@@ -638,13 +681,14 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
           bencinerasOn && bencineras.datos && { n: bencinerasZona.length, lbl: "bencineras" },
           convOn && conveniencia.datos && { n: convZona.length, lbl: "tiendas de conveniencia" },
           ferrOn && ferreterias.datos && { n: ferrZona.length, lbl: "ferreterías" },
+          mascOn && mascotas.datos && { n: mascZona.length, lbl: "tiendas de mascotas" },
         ].filter((x): x is { n: number; lbl: string } => !!x).map((x, i) => (
           <span key={x.lbl}>
             {i > 0 && " · "}
             <span className="num" style={{ color: C.accentText, fontWeight: 700 }}>{x.n}</span> {x.lbl}
           </span>
         ))}
-        {!farmaciasOn && !bencinerasOn && !convOn && !ferrOn && <span>Sin capas de locales encendidas</span>}
+        {!farmaciasOn && !bencinerasOn && !convOn && !ferrOn && !mascOn && <span>Sin capas de locales encendidas</span>}
         {sinPunto > 0 && (
           <div style={{ fontSize: 9.5, color: C.text3, marginTop: 2 }}>
             <span className="num">{sinPunto}</span> sin punto confiable: se cuentan, no se dibujan
@@ -654,7 +698,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
 
       {/* Leyenda: una sección por capa de locales encendida */}
       {(farmaciasOn || (bencinerasOn && bencinerasMapa.length > 0) || (convOn && marcasZona.length > 0)
-        || (ferrOn && marcasFerrZona.length > 0)) && (
+        || (ferrOn && marcasFerrZona.length > 0) || (mascOn && marcasMascZona.length > 0)) && (
       <div style={{
         position: "absolute", bottom: 14, right: 14, zIndex: 400,
         background: CTRL_BG, border: `1px solid ${C.border}`,
@@ -675,7 +719,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
           </div>
         )}
         {convOn && marcasZona.length > 0 && (
-          <div style={{ marginBottom: farmaciasOn || (ferrOn && marcasFerrZona.length > 0) ? 8 : 0 }}>
+          <div style={{ marginBottom: farmaciasOn || (ferrOn && marcasFerrZona.length > 0) || (mascOn && marcasMascZona.length > 0) ? 8 : 0 }}>
             <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.text3, marginBottom: 6 }}>Conveniencia</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               {marcasZona.map((m) => (
@@ -688,12 +732,25 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
           </div>
         )}
         {ferrOn && marcasFerrZona.length > 0 && (
-          <div style={{ marginBottom: farmaciasOn ? 8 : 0 }}>
+          <div style={{ marginBottom: farmaciasOn || (mascOn && marcasMascZona.length > 0) ? 8 : 0 }}>
             <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.text3, marginBottom: 6 }}>Ferreterías</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               {marcasFerrZona.map((m) => (
                 <div key={m} style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <svg width="10" height="9" viewBox="0 0 10 9" style={{ flexShrink: 0 }}><polygon points="5,0 10,9 0,9" fill={COLORES_FERRETERIA[m]} /></svg>
+                  <span style={{ fontSize: 10, color: C.text2 }}>{m}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {mascOn && marcasMascZona.length > 0 && (
+          <div style={{ marginBottom: farmaciasOn ? 8 : 0 }}>
+            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.text3, marginBottom: 6 }}>Mascotas</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              {marcasMascZona.map((m) => (
+                <div key={m} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <svg width="10" height="10" viewBox="0 0 10 10" style={{ flexShrink: 0 }}><polygon points="5,0 10,3.8 8.1,10 1.9,10 0,3.8" fill={COLORES_MASCOTAS[m]} /></svg>
                   <span style={{ fontSize: 10, color: C.text2 }}>{m}</span>
                 </div>
               ))}

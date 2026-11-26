@@ -1,7 +1,7 @@
 import {
   CadenaFarmaceutica, FormatoLocal, SegmentoLocal,
   FormatoBencinera, FormatoConveniencia, MarcaConveniencia, SegmentoBencinera,
-  FormatoFerreteria, MarcaFerreteria,
+  FormatoFerreteria, MarcaFerreteria, MarcaMascotas,
 } from "./types";
 import type { GrupoNSE } from "./utils/territorio";
 
@@ -114,6 +114,16 @@ export const COLORES_FERRETERIA: Record<MarcaFerreteria, string> = {
 
 export const ETIQUETA_FORMATO_FERRETERIA: Record<FormatoFerreteria, string> = {
   hogar: "Mejoramiento del hogar", constructor: "Para constructores", ferreteria: "Ferretería",
+};
+
+// Tiene que coincidir con CADENA en SCRAPER/MASCOTAS/maestro_mascotas.py.
+export const MARCAS_MASCOTAS: MarcaMascotas[] = ["SuperZoo", "Club de Perros y Gatos", "Tus Mascotas", "Razas Pet"];
+
+export const COLORES_MASCOTAS: Record<MarcaMascotas, string> = {
+  "SuperZoo":               "#D62E4C",
+  "Club de Perros y Gatos": "#0F9D8F",
+  "Tus Mascotas":           "#7B3FA0",
+  "Razas Pet":              "#2B6CB0",
 };
 
 export const REGIONES_CHILE = [
