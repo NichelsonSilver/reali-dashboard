@@ -1,0 +1,15 @@
+id,nombre,cadena,tipo,formato,direccion,comuna,cod_comuna,region,lat,lon,servicios,fuente_punto,coord_dudosa,estado,cerrada_desde,fecha_dato,fecha_corte
+jumbo-costanera-center,Jumbo Costanera Center,Jumbo,cadena,hipermercado,"Avda. Andrés Bello 2465, Providencia",Providencia,13123,Metropolitana,-33.417736053,-70.607337952,,marca,0,activa,,2026-11-23,2026-10
+jumbo-nunoa,Jumbo Ñuñoa,Jumbo,cadena,hipermercado,Av. José Pedro Alessandri 1166,Ñuñoa,13120,Metropolitana,-33.465312958,-70.597267151,Cafetería|Despacho a domicilio|Devolución de botellas retornables|Retiro al Auto|Rincón Jumbo,marca,0,activa,,2026-11-23,2026-10
+santaisabel-bilbao-providencia,Santa Isabel Bilbao,Santa Isabel,cadena,supermercado,Av. Francisco Bilbao 2855,Providencia,13123,Metropolitana,-33.43547254234758,-70.59144223151424,,marca,0,activa,,2026-11-23,2026-10
+santaisabel-bustamante-nunoa,Santa Isabel Bustamante,Santa Isabel,cadena,supermercado,Av. Vicuña Mackenna 1048,Ñuñoa,13120,Metropolitana,-33.45468285228247,-70.62960363151358,Cafetería,marca,0,activa,,2026-11-23,2026-10
+santaisabel-providencia-providencia,Santa Isabel Providencia,Santa Isabel,cadena,supermercado,Providencia 2178,Providencia,13123,Metropolitana,-33.42186738714232,-70.61053567384393,,marca,0,activa,,2026-11-23,2026-10
+unimarc-357,Unimarc Grecia,Unimarc,cadena,supermercado,Av. Grecia 320,Ñuñoa,13120,Metropolitana,-33.455519,-70.625854,,marca,0,activa,,2026-11-27,2026-10
+unimarc-976,Unimarc Manuel Montt II,Unimarc,cadena,supermercado,Av. Irarrázaval 1740,Ñuñoa,13120,Metropolitana,-33.453135,-70.612952,,marca,0,activa,,2026-11-27,2026-10
+unimarc-476,Unimarc Francisco Bilbao,Unimarc,cadena,supermercado,Av. Francisco Bilbao 2050,Providencia,13123,Metropolitana,-33.438103,-70.606492,,marca,0,activa,,2026-11-27,2026-10
+unimarc-355,Unimarc Manuel Montt,Unimarc,cadena,supermercado,Av. Manuel Montt 1097,Providencia,13123,Metropolitana,-33.43798,-70.616047,,marca,0,activa,,2026-11-27,2026-10
+unimarc-352,Unimarc Villa Olímpica,Unimarc,cadena,supermercado,Obispo Orrego 1250,Ñuñoa,13120,Metropolitana,-33.462496,-70.62019,,marca,0,activa,,2026-11-27,2026-10
+unimarc-333,Unimarc Los Leones,Unimarc,cadena,supermercado,Gral. José Artigas 3250,Ñuñoa,13120,Metropolitana,-33.448445,-70.598148,,marca,0,activa,,2026-11-27,2026-10
+unimarc-325,Unimarc Irarrázaval,Unimarc,cadena,supermercado,Av. Irarrázaval 4354,Ñuñoa,13120,Metropolitana,-33.454421,-70.583051,,marca,0,activa,,2026-11-27,2026-10
+unimarc-41,Unimarc Ignacio Carrera Pinto,Unimarc,cadena,supermercado,Av. Capitan Ignacio Carrera 3857,Ñuñoa,13120,Metropolitana,-33.4713313,-70.5910526,,google,0,activa,,2026-11-27,2026-10
+tottus-providencia,Tottus Providencia,Tottus,cadena,hipermercado,"Av. Bilbao 451, Providencia",Providencia,13123,Metropolitana,-33.4418716,-70.626242,,google,0,activa,,2026-11-27,2026-10

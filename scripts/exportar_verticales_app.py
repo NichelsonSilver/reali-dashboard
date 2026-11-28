@@ -25,7 +25,7 @@ tools/generar_demo.py, que recorta la muestra publicable.
 Uso:
     python scripts/exportar_verticales_app.py \
         --bencineras  SCRAPER/BENCINERAS/EXCEL_WS/MAESTRO_BENCINERAS_<corte>.xlsx \
-        --conveniencia SCRAPER/CONVENIENCIA/EXCEL_WS/MAESTRO_CONVENIENCIA_<corte>.xlsx         --ferreterias SCRAPER/FERRETERIAS/EXCEL_WS/MAESTRO_FERRETERIAS_<corte>.xlsx         --mascotas    SCRAPER/MASCOTAS/EXCEL_WS/MAESTRO_MASCOTAS_<corte>.xlsx
+        --conveniencia SCRAPER/CONVENIENCIA/EXCEL_WS/MAESTRO_CONVENIENCIA_<corte>.xlsx         --ferreterias SCRAPER/FERRETERIAS/EXCEL_WS/MAESTRO_FERRETERIAS_<corte>.xlsx         --mascotas    SCRAPER/MASCOTAS/EXCEL_WS/MAESTRO_MASCOTAS_<corte>.xlsx         --gimnasios   SCRAPER/GIMNASIOS/EXCEL_WS/MAESTRO_GIMNASIOS_<corte>.xlsx
     # --verificar: valida sin escribir
 """
 
@@ -64,6 +64,24 @@ ESQUEMA_MASCOTAS = ["id", "nombre", "cadena", "tipo", "formato", "direccion",
                     "comuna", "cod_comuna", "region", "lat", "lon", "servicios",
                     "coord_dudosa", "estado", "cerrada_desde", "fecha_dato", "fecha_corte"]
 
+# `Supermercado` en src/types.ts. `operador` no viaja, como en conveniencia.
+ESQUEMA_SUPERMERCADOS = ["id", "nombre", "cadena", "tipo", "formato", "direccion",
+                         "comuna", "cod_comuna", "region", "lat", "lon", "servicios",
+                         "fuente_punto", "coord_dudosa", "estado", "cerrada_desde",
+                         "fecha_dato", "fecha_corte"]
+
+# Vertical 8. Cambiarlo obliga a tocar `Gimnasio` en src/types.ts.
+ESQUEMA_GIMNASIOS = ["id", "nombre", "cadena", "tipo", "formato", "direccion",
+                     "comuna", "cod_comuna", "region", "lat", "lon",
+                     "coord_dudosa", "estado", "cerrada_desde", "fecha_dato", "fecha_corte"]
+
+# Vertical 6. Cambiarlo obliga a tocar `SucursalBancaria` en src/types.ts. La
+# dirección es la de la ficha de Google que confirmó la sucursal; la del SII
+# (`direccion_sii`) queda en el maestro para auditar y no viaja.
+ESQUEMA_BANCOS = ["id", "nombre", "cadena", "tipo", "formato", "direccion",
+                  "comuna", "cod_comuna", "region", "lat", "lon", "coord_dudosa",
+                  "estado", "cerrada_desde", "fecha_dato", "fecha_corte"]
+
 TIPOS_BENCINERAS = {"mayorista", "regional", "independiente"}
 FORMATOS_BENCINERAS = {"combustible", "gas_vehicular", "sin_dato"}
 FORMATOS_CONVENIENCIA = {"calle", "bencinera"}
@@ -71,6 +89,13 @@ TIPOS_FERRETERIAS = {"cadena", "independiente"}
 FORMATOS_FERRETERIAS = {"hogar", "constructor", "ferreteria"}
 TIPOS_MASCOTAS = {"cadena"}
 FORMATOS_MASCOTAS = {"petshop"}
+TIPOS_SUPERMERCADOS = {"cadena"}
+FORMATOS_SUPERMERCADOS = {"hipermercado", "supermercado"}
+FUENTES_PUNTO = {"marca", "google"}
+TIPOS_GIMNASIOS = {"cadena"}
+FORMATOS_GIMNASIOS = {"gimnasio"}
+TIPOS_BANCOS = {"estatal", "privado", "retail"}
+FORMATOS_BANCOS = {"sucursal", "workcafe", "serviestado"}
 TIPOS_DIRECCION = {"", "CASA MATRIZ", "SUCURSAL", "DOMICILIO"}
 
 
@@ -149,6 +174,35 @@ def traducir_mascotas(maestro):
     return df[ESQUEMA_MASCOTAS]
 
 
+def traducir_supermercados(maestro):
+    df = pd.DataFrame({
+        **_comunes(maestro),
+        "tipo":         maestro["tipo"],
+        "servicios":    _texto(maestro["servicios"]),
+        "fuente_punto": _texto(maestro["fuente_punto"]),
+        "fecha_dato":   _fecha_de_fuente(maestro),
+    })
+    return df[ESQUEMA_SUPERMERCADOS]
+
+
+def traducir_gimnasios(maestro):
+    df = pd.DataFrame({
+        **_comunes(maestro),
+        "tipo":       maestro["tipo"],
+        "fecha_dato": _fecha_de_fuente(maestro),
+    })
+    return df[ESQUEMA_GIMNASIOS]
+
+
+def traducir_bancos(maestro):
+    df = pd.DataFrame({
+        **_comunes(maestro),
+        "tipo":       maestro["tipo"],
+        "fecha_dato": _fecha_de_fuente(maestro),
+    })
+    return df[ESQUEMA_BANCOS]
+
+
 def validar(df, maestro, tipos=None, formatos=None):
     """(problemas, avisos), con el mismo criterio que farmacias: un problema
     para el export, un aviso se publica igual para que se vea."""
@@ -193,6 +247,9 @@ VERTICALES = {
     "conveniencia": (traducir_conveniencia, None, FORMATOS_CONVENIENCIA),
     "ferreterias":  (traducir_ferreterias, TIPOS_FERRETERIAS, FORMATOS_FERRETERIAS),
     "mascotas":     (traducir_mascotas, TIPOS_MASCOTAS, FORMATOS_MASCOTAS),
+    "supermercados": (traducir_supermercados, TIPOS_SUPERMERCADOS, FORMATOS_SUPERMERCADOS),
+    "gimnasios":    (traducir_gimnasios, TIPOS_GIMNASIOS, FORMATOS_GIMNASIOS),
+    "bancos":       (traducir_bancos, TIPOS_BANCOS, FORMATOS_BANCOS),
 }
 
 
@@ -227,6 +284,9 @@ if __name__ == "__main__":
     ap.add_argument("--conveniencia", help="MAESTRO_CONVENIENCIA_<corte>.xlsx")
     ap.add_argument("--ferreterias", help="MAESTRO_FERRETERIAS_<corte>.xlsx")
     ap.add_argument("--mascotas", help="MAESTRO_MASCOTAS_<corte>.xlsx")
+    ap.add_argument("--supermercados", help="MAESTRO_SUPERMERCADOS_<corte>.xlsx")
+    ap.add_argument("--gimnasios", help="MAESTRO_GIMNASIOS_<corte>.xlsx")
+    ap.add_argument("--bancos", help="MAESTRO_BANCOS_<corte>.xlsx")
     ap.add_argument("--verificar", action="store_true", help="valida sin escribir; exit 1 si hay problemas")
     args = ap.parse_args()
     if not any(getattr(args, v) for v in VERTICALES):

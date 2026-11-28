@@ -4,7 +4,9 @@ import {
   Bencinera, EstadoLocal, Ferreteria, FormatoBencinera, FormatoConveniencia,
   FormatoFerreteria, FormatoMascotas, MarcaConveniencia, MarcaFerreteria, MarcaMascotas,
   SegmentoBencinera, SegmentoFerreteria, SegmentoMascotas, TiendaConveniencia, TiendaMascotas,
-  TipoDireccionSII,
+  TipoDireccionSII, Gimnasio, MarcaGimnasio, SegmentoGimnasio, FormatoGimnasio,
+  FormatoSupermercado, FuentePunto, MarcaSupermercado, SegmentoSupermercado, Supermercado,
+  FormatoBanco, MarcaBanco, SegmentoBanco, SucursalBancaria,
 } from "../types";
 
 // Las capas de otros verticales se piden recién al encenderlas: el
@@ -15,6 +17,9 @@ const CARGAS = {
   conveniencia: () => import("../data/conveniencia.csv?raw").then((m) => m.default),
   ferreterias: () => import("../data/ferreterias.csv?raw").then((m) => m.default),
   mascotas: () => import("../data/mascotas.csv?raw").then((m) => m.default),
+  supermercados: () => import("../data/supermercados.csv?raw").then((m) => m.default),
+  gimnasios: () => import("../data/gimnasios.csv?raw").then((m) => m.default),
+  bancos: () => import("../data/bancos.csv?raw").then((m) => m.default),
 };
 type Capa = keyof typeof CARGAS;
 const cache = new Map<Capa, Promise<string>>();
@@ -79,6 +84,29 @@ const PARSERS = {
     servicios: texto(row.servicios),
     fecha_dato: texto(row.fecha_dato),
   }),
+  supermercados: (row: Fila): Supermercado => ({
+    ...base(row),
+    cadena: row.cadena?.trim() as MarcaSupermercado,
+    tipo: row.tipo?.trim() as SegmentoSupermercado,
+    formato: row.formato?.trim() as FormatoSupermercado,
+    servicios: texto(row.servicios),
+    fuente_punto: texto(row.fuente_punto) as FuentePunto | undefined,
+    fecha_dato: texto(row.fecha_dato),
+  }),
+  gimnasios: (row: Fila): Gimnasio => ({
+    ...base(row),
+    cadena: row.cadena?.trim() as MarcaGimnasio,
+    tipo: row.tipo?.trim() as SegmentoGimnasio,
+    formato: row.formato?.trim() as FormatoGimnasio,
+    fecha_dato: texto(row.fecha_dato),
+  }),
+  bancos: (row: Fila): SucursalBancaria => ({
+    ...base(row),
+    cadena: row.cadena?.trim() as MarcaBanco,
+    tipo: row.tipo?.trim() as SegmentoBanco,
+    formato: row.formato?.trim() as FormatoBanco,
+    fecha_dato: texto(row.fecha_dato),
+  }),
 };
 
 function useCapa<T>(capa: Capa, activa: boolean, parse: (r: Fila) => T) {
@@ -118,4 +146,16 @@ export function useFerreterias(activa: boolean) {
 
 export function useMascotas(activa: boolean) {
   return useCapa("mascotas", activa, PARSERS.mascotas);
+}
+
+export function useSupermercados(activa: boolean) {
+  return useCapa("supermercados", activa, PARSERS.supermercados);
+}
+
+export function useGimnasios(activa: boolean) {
+  return useCapa("gimnasios", activa, PARSERS.gimnasios);
+}
+
+export function useBancos(activa: boolean) {
+  return useCapa("bancos", activa, PARSERS.bancos);
 }

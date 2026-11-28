@@ -1,0 +1,8 @@
+id,nombre,cadena,tipo,formato,direccion,comuna,cod_comuna,region,lat,lon,coord_dudosa,estado,cerrada_desde,fecha_dato,fecha_corte
+smartfit-1418,SmartFit Bilbao,SmartFit,cadena,gimnasio,"Av. Francisco Bilbao 0102, Providencia.",Providencia,13123,Metropolitana,-33.4424436479,-70.6305665023,0,activa,,2026-11-23,2026-10
+smartfit-898,SmartFit Almirante Pastene,SmartFit,cadena,gimnasio,Almirante Pastene 92,Providencia,13123,Metropolitana,-33.42765,-70.619995,0,activa,,2026-11-23,2026-10
+smartfit-1563,SmartFit Vivo Panorámico,SmartFit,cadena,gimnasio,Av. Ricardo Lyon 157,Providencia,13123,Metropolitana,-33.42305,-70.60942,0,activa,,2026-11-23,2026-10
+smartfit-265,SmartFit Irarrázaval,SmartFit,cadena,gimnasio,Irarrázaval 2401,Ñuñoa,13120,Metropolitana,-33.453429,-70.608274,0,activa,,2026-11-23,2026-10
+smartfit-890,SmartFit Tobalaba,SmartFit,cadena,gimnasio,Av. Providencia 2563 Local N°13 y 14,Providencia,13123,Metropolitana,-33.419126,-70.603355,0,activa,,2026-11-23,2026-10
+smartfit-1420,SmartFit Portal Ñuñoa,SmartFit,cadena,gimnasio,Av. José Pedro Alessandri 1166 Local 3061,Ñuñoa,13120,Metropolitana,-33.465235,-70.6007732,0,activa,,2026-11-23,2026-10
+sportlife-nunoa,Sportlife Ñuñoa,Sportlife,cadena,gimnasio,"Simón Bolívar 4509, Ñuñoa, Región Metropolitana",Ñuñoa,13120,Metropolitana,-33.4486005,-70.5829384,0,activa,,2026-11-23,2026-10

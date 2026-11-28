@@ -1,7 +1,8 @@
 import {
   CadenaFarmaceutica, FormatoLocal, SegmentoLocal,
   FormatoBencinera, FormatoConveniencia, MarcaConveniencia, SegmentoBencinera,
-  FormatoFerreteria, MarcaFerreteria, MarcaMascotas,
+  FormatoFerreteria, MarcaFerreteria, MarcaMascotas, MarcaGimnasio,
+  FormatoSupermercado, MarcaSupermercado, FormatoBanco, MarcaBanco, SegmentoBanco,
 } from "./types";
 import type { GrupoNSE } from "./utils/territorio";
 
@@ -124,6 +125,56 @@ export const COLORES_MASCOTAS: Record<MarcaMascotas, string> = {
   "Club de Perros y Gatos": "#0F9D8F",
   "Tus Mascotas":           "#7B3FA0",
   "Razas Pet":              "#2B6CB0",
+};
+
+// Tiene que coincidir con CADENA en SCRAPER/GIMNASIOS/maestro_gimnasios.py.
+export const MARCAS_GIMNASIO: MarcaGimnasio[] = ["SmartFit", "Sportlife"];
+
+export const COLORES_GIMNASIO: Record<MarcaGimnasio, string> = {
+  "SmartFit":  "#B8860B",
+  "Sportlife": "#1F4E9C",
+};
+
+// Tiene que coincidir con CADENA en SCRAPER/SUPERMERCADOS/maestro_supermercados.py.
+export const MARCAS_SUPERMERCADO: MarcaSupermercado[] = ["Jumbo", "Santa Isabel", "Unimarc", "Tottus"];
+
+export const COLORES_SUPERMERCADO: Record<MarcaSupermercado, string> = {
+  "Jumbo":        "#1F8A3B",
+  "Santa Isabel": "#E2231A",
+  "Unimarc":      "#7B2D8E",
+  "Tottus":       "#0E8FA8",
+};
+
+export const ETIQUETA_FORMATO_SUPERMERCADO: Record<FormatoSupermercado, string> = {
+  hipermercado: "Hipermercado", supermercado: "Supermercado",
+};
+
+// Tiene que coincidir con BANCOS en SCRAPER/BANCOS/bancos.py.
+export const MARCAS_BANCO: MarcaBanco[] = [
+  "BancoEstado", "Banco de Chile", "BCI", "Santander", "Scotiabank", "Itaú",
+  "Banco Falabella", "BICE", "Banco Ripley", "Consorcio", "Internacional",
+];
+
+export const COLORES_BANCO: Record<MarcaBanco, string> = {
+  "BancoEstado":     "#F08A00",
+  "Banco de Chile":  "#002464",
+  "BCI":             "#5C2D91",
+  "Santander":       "#EC0000",
+  "Scotiabank":      "#B5121B",
+  "Itaú":            "#FF7A00",
+  "Banco Falabella": "#2F8F2F",
+  "BICE":            "#00539B",
+  "Banco Ripley":    "#6B2C91",
+  "Consorcio":       "#00A3AD",
+  "Internacional":   "#7A869A",
+};
+
+export const ETIQUETA_SEGMENTO_BANCO: Record<SegmentoBanco, string> = {
+  estatal: "Estatal", privado: "Privado", retail: "Banco de retail",
+};
+
+export const ETIQUETA_FORMATO_BANCO: Record<FormatoBanco, string> = {
+  sucursal: "Sucursal", workcafe: "Work Café", serviestado: "ServiEstado",
 };
 
 export const REGIONES_CHILE = [

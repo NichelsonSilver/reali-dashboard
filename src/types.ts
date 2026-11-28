@@ -206,6 +206,107 @@ export type SegmentoMascotas = "cadena";
 
 export type FormatoMascotas = "petshop";
 
+/**
+ * Un supermercado del maestro (buscador de cada marca). Los independientes
+ * del SII no llegan a la app: son solo densidad por comuna.
+ */
+export interface Supermercado {
+  id: string;
+  nombre: string;
+  cadena: MarcaSupermercado;
+  tipo: SegmentoSupermercado;
+  /** Formato de la marca, no medido por tienda. */
+  formato: FormatoSupermercado;
+  direccion: string;
+  comuna: string;
+  cod_comuna?: number;
+  region: string;
+  lat: number;
+  lon: number;
+  /** Lo que la marca publica de la tienda, separado por '|'. */
+  servicios?: string;
+  /** 'google' si la marca no publica punto o el suyo es el centro del pueblo. */
+  fuente_punto?: FuentePunto;
+  coord_dudosa?: boolean;
+  estado?: EstadoLocal;
+  cerrada_desde?: string;
+  /** Fecha del dato, 'AAAA-MM-DD' (captura del buscador). */
+  fecha_dato?: string;
+  fecha_corte?: string;
+}
+
+export type MarcaSupermercado = "Jumbo" | "Santa Isabel" | "Unimarc" | "Tottus";
+
+export type SegmentoSupermercado = "cadena";
+
+export type FormatoSupermercado = "hipermercado" | "supermercado";
+
+export type FuentePunto = "marca" | "google";
+
+/**
+ * Una sede de gimnasio del maestro (buscador de cada marca, vertical 8). Los
+ * gimnasios independientes del SII no llegan a la app: son solo densidad.
+ */
+export interface Gimnasio {
+  id: string;
+  nombre: string;
+  cadena: MarcaGimnasio;
+  tipo: SegmentoGimnasio;
+  /** Un solo valor: ninguna marca publica una tipología comparable por sede. */
+  formato: FormatoGimnasio;
+  direccion: string;
+  comuna: string;
+  cod_comuna?: number;
+  region: string;
+  lat: number;
+  lon: number;
+  coord_dudosa?: boolean;
+  estado?: EstadoLocal;
+  cerrada_desde?: string;
+  /** Fecha del dato, 'AAAA-MM-DD' (captura del buscador). */
+  fecha_dato?: string;
+  fecha_corte?: string;
+}
+
+export type MarcaGimnasio = "SmartFit" | "Sportlife";
+
+export type SegmentoGimnasio = "cadena";
+
+export type FormatoGimnasio = "gimnasio";
+
+/**
+ * Una sucursal bancaria del maestro (vertical 6): candidato del directorio SII
+ * confirmado en Google Maps, contrastado con el conteo de la CMF por comuna.
+ */
+export interface SucursalBancaria {
+  id: string;
+  nombre: string;
+  cadena: MarcaBanco;
+  tipo: SegmentoBanco;
+  /** sucursal | workcafe (Santander) | serviestado (express de BancoEstado). */
+  formato: FormatoBanco;
+  direccion: string;
+  comuna: string;
+  cod_comuna?: number;
+  region: string;
+  lat: number;
+  lon: number;
+  coord_dudosa?: boolean;
+  estado?: EstadoLocal;
+  cerrada_desde?: string;
+  /** Fecha de la consulta a Google que confirmó la sucursal, 'AAAA-MM-DD'. */
+  fecha_dato?: string;
+  fecha_corte?: string;
+}
+
+export type MarcaBanco =
+  | "BancoEstado" | "Banco de Chile" | "BCI" | "Santander" | "Scotiabank" | "Itaú"
+  | "Banco Falabella" | "BICE" | "Banco Ripley" | "Consorcio" | "Internacional";
+
+export type SegmentoBanco = "estatal" | "privado" | "retail";
+
+export type FormatoBanco = "sucursal" | "workcafe" | "serviestado";
+
 // === DEMOGRAFÍA ===
 
 /**
