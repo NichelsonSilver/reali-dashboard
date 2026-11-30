@@ -1,7 +1,7 @@
 {
  "fecha_corte": "2026-10",
  "uf": 41439.89,
- "factor_sii": 1.82,
+ "factor_sii": 1.905,
  "alfa": 0.3,
  "beta": 2.0,
  "piso_m": 100.0,
@@ -12,14 +12,14 @@
   "perfumeria": 0.3
  },
  "atractivo_cadena": {
-  "Ahumada": 7.57,
-  "Cruz Verde": 7.57,
-  "Dr. Simi": 1.13,
-  "Knop": 14.14,
-  "Liquimax": 7.34,
-  "Maicao": 7.34,
-  "Preunic": 7.34,
-  "Redfarma": 7.34,
-  "Salcobrand": 14.14
+  "Ahumada": 7.12,
+  "Cruz Verde": 7.12,
+  "Dr. Simi": 1.42,
+  "Knop": 12.48,
+  "Liquimax": 6.81,
+  "Maicao": 6.81,
+  "Preunic": 6.81,
+  "Redfarma": 6.81,
+  "Salcobrand": 12.48
  }
 }
