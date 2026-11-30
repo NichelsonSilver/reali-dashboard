@@ -35,7 +35,8 @@ interface Evaluacion {
   prediccion: PrediccionVenta | null;
   /** Venta del sitio y de dónde sale. Null sin modelo de ventas o sin demanda alrededor. */
   apertura: ResultadoApertura | null;
-  score: ScoreSitio;
+  /** Null sin demanda cargada en la zona: un score con 0 hogares no dice nada. */
+  score: ScoreSitio | null;
 }
 
 const fmtCLP = (v: number) => `$${(v / 1e6).toLocaleString("es-CL", { maximumFractionDigits: 1 })} M`;
@@ -171,12 +172,14 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
           const { modelo, zonas, rural } = insumosVentas;
           if (!baseCache) baseCache = ventasBase(farmacias, zonas, rural, modelo);
           if (!poolCache) poolCache = ventasEstimadasCadena(farmacias, capaNSE, baseCache, CADENA_CLIENTE);
-          prediccion = predecirVenta(seleccionarAnalogos(rasgos, poolCache, 5));
           const r = simularApertura(centro, CADENA_CLIENTE, farmacias, zonas, rural, modelo, baseCache);
           // fuera de la cobertura de la demanda (la demo trae dos comunas) no hay cifra
           apertura = r.ventaEstimadaMes > 0 ? r : null;
+          // sin demanda en la zona, los análogos más "parecidos" son de otra
+          // comuna y su venta no dice nada del sitio: tampoco hay referencia
+          if (apertura) prediccion = predecirVenta(seleccionarAnalogos(rasgos, poolCache, 5));
         }
-        const score = calcularScore(rasgos, apertura);
+        const score = apertura ? calcularScore(rasgos, apertura) : null;
         setEvaluacion({ sitio, vector, rasgos, prediccion, apertura, score });
         setEstado("listo");
       } catch (e) {
@@ -279,11 +282,11 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
               </div>
             </div>
             <div style={{ textAlign: "center", minWidth: 110 }}>
-              <div style={{ fontSize: 34, fontWeight: 800, color: ev.score.score >= 55 ? "#2D8A6B" : ev.score.score >= 35 ? "#D4A017" : "#C13B3B", lineHeight: 1 }}>
-                {ev.score.score}
+              <div style={{ fontSize: 34, fontWeight: 800, color: !ev.score ? "#8A92A3" : ev.score.score >= 55 ? "#2D8A6B" : ev.score.score >= 35 ? "#D4A017" : "#C13B3B", lineHeight: 1 }}>
+                {ev.score ? ev.score.score : "s/d"}
               </div>
               <div style={{ fontSize: 10, color: "#5D6880", marginTop: 2 }}>SCORE / 100</div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: "#0B1A2E", marginTop: 4 }}>{ev.score.clasificacion}</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#0B1A2E", marginTop: 4 }}>{ev.score ? ev.score.clasificacion : "Sin datos"}</div>
             </div>
           </div>
 
@@ -479,6 +482,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
 
           {/* Desglose del score */}
           <Seccion titulo="Desglose del score">
+            {ev.score ? (
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr>
@@ -504,6 +508,9 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
                 ))}
               </tbody>
             </table>
+) : (
+              <p style={{ fontSize: 11.5, color: "#5D6880" }}>Sin datos de demanda para este sitio: no se calcula el score.</p>
+            )}
           </Seccion>
 
           {/* Pie */}

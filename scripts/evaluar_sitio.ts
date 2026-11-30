@@ -126,7 +126,8 @@ async function main() {
   }
 
   const pool = ventasEstimadasCadena(farmacias, capaNSE, base, CADENA);
-  const pred = predecirVenta(seleccionarAnalogos(rasgos, pool, 5));
+  // sin demanda en la zona, los análogos son de otra comuna: no son referencia
+  const pred = canib ? predecirVenta(seleccionarAnalogos(rasgos, pool, 5)) : null;
   if (pred) {
     console.log(`\nReferencia por análogos: ${fmtCLP(pred.ventaEstimadaCLP)} (rango ${fmtCLP(pred.rangoCLP[0])}–${fmtCLP(pred.rangoCLP[1])})`);
     for (const a of pred.analogos) {
@@ -134,10 +135,15 @@ async function main() {
     }
   }
 
-  const score = calcularScore(rasgos, canib);
-  console.log(`\nSCORE: ${score.score}/100 → ${score.clasificacion}`);
-  for (const c of score.componentes) {
-    console.log(`  ${c.nombre.padEnd(16)} ${fmtPct(c.valor).padStart(4)} × peso ${fmtPct(c.peso).padStart(3)} — ${c.detalle}`);
+  // sin demanda en la zona, un score con 0 hogares no dice nada
+  if (!canib) {
+    console.log("\nSCORE: s/d (sin demanda modelada en la zona)");
+  } else {
+    const score = calcularScore(rasgos, canib);
+    console.log(`\nSCORE: ${score.score}/100 → ${score.clasificacion}`);
+    for (const c of score.componentes) {
+      console.log(`  ${c.nombre.padEnd(16)} ${fmtPct(c.valor).padStart(4)} × peso ${fmtPct(c.peso).padStart(3)} — ${c.detalle}`);
+    }
   }
   console.log("");
 }
