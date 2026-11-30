@@ -4,7 +4,11 @@
 // el comité — el número solo no basta).
 
 import { RasgosSitio } from "./analogos";
-import { ResultadoCanibalizacion } from "./canibalizacion";
+// Basta con la parte de la venta nueva que sale de la red propia: la da
+// tanto el Huff de canibalizacion.ts como la apertura de ventasHuff.ts.
+export interface CanibalizacionScore {
+  pctDesdePropias: number;
+}
 
 // ── Pesos ────────────────────────────────────────────────────────────────────
 // Punto de partida razonable para farmacia de cercanía: la demanda manda,
@@ -56,14 +60,13 @@ function clasificar(score: number): ScoreSitio["clasificacion"] {
 
 export function calcularScore(
   rasgos: RasgosSitio,
-  canibalizacion: ResultadoCanibalizacion | null,
+  canibalizacion: CanibalizacionScore | null,
   pesos: PesosScoring = PESOS_DEFAULT,
 ): ScoreSitio {
   const demanda = Math.min(rasgos.hogares1km / HOGARES_SATURACION, 1);
 
   // NSE como poder de compra relativo del entorno (alto=1, medio=0.6, bajo=0.3
-  // — misma escala que el simulador de ventas, para que score y venta estimada
-  // cuenten la misma historia).
+  // — escala propia del score).
   const calidadNSE =
     rasgos.pctNSEAlto * 1 + rasgos.pctNSEMedio * 0.6 + rasgos.pctNSEBajo * 0.3;
 

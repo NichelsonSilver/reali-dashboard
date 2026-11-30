@@ -11,16 +11,28 @@ import { dirname, join } from "node:path";
 import Papa from "papaparse";
 import { Farmacia, CadenaFarmaceutica } from "../src/types";
 import { CapaNSE, Punto, calcularVectorSitio } from "../src/utils/territorio";
-import { rasgosDesdeVector, simularVentasCadena, seleccionarAnalogos, predecirVenta } from "../src/utils/analogos";
-import { predecirCanibalizacion } from "../src/utils/canibalizacion";
+import { rasgosDesdeVector, ventasEstimadasCadena, seleccionarAnalogos, predecirVenta } from "../src/utils/analogos";
+import { simularApertura, ventasBase } from "../src/utils/ventasHuff";
+import { DemandaRural, ModeloVentas, ZonaDemanda } from "../src/types";
 import { calcularScore } from "../src/utils/scoring";
 import { geocodificar } from "../src/utils/geocodificar";
 
 const BASE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CADENA: CadenaFarmaceutica = "Cruz Verde";
 
+// Prefiere el maestro (datos_maestros/, privado); en el repo público o un
+// clon sin maestros cae a la muestra publicada.
+function ruta(maestro: string, publicada: string): { ruta: string; muestra: boolean } {
+  const m = join(BASE, "datos_maestros", maestro);
+  return existsSync(m) ? { ruta: m, muestra: false } : { ruta: join(BASE, publicada), muestra: true };
+}
+
+function csv<T>(path: string): T[] {
+  return Papa.parse<T>(readFileSync(path, "utf-8"), { header: true, dynamicTyping: true, skipEmptyLines: true }).data;
+}
+
 function cargarFarmacias(): Farmacia[] {
-  const raw = readFileSync(join(BASE, "src/data/farmacias.csv"), "utf-8");
+  const raw = readFileSync(ruta("farmacias.csv", "src/data/farmacias.csv").ruta, "utf-8");
   const res = Papa.parse<Record<string, string>>(raw, { header: true, skipEmptyLines: true });
   return res.data
     // coord_dudosa: el local existe, pero su punto no sirve para medir distancias.
@@ -28,7 +40,9 @@ function cargarFarmacias(): Farmacia[] {
     .map((r) => ({
       id: r.id, nombre: r.nombre, cadena: (r.cadena as CadenaFarmaceutica) ?? "Otra",
       direccion: r.direccion, comuna: r.comuna, region: r.region,
-      lat: parseFloat(r.lat), lon: parseFloat(r.lon), tipo: r.tipo,
+      lat: parseFloat(r.lat), lon: parseFloat(r.lon), tipo: r.tipo as Farmacia["tipo"],
+      formato: r.formato as Farmacia["formato"], estado: r.estado as Farmacia["estado"],
+      cod_comuna: r.cod_comuna ? parseInt(r.cod_comuna, 10) : undefined,
     }));
 }
 
@@ -90,21 +104,34 @@ async function main() {
     .map(([g, v]) => `${g} ${fmtPct(v)}`).join(" · ");
   console.log(`Mix NSE 1 km: ${mix || "sin datos"}\n`);
 
-  console.log("Preparando pool de análogos (ventas simuladas)…");
-  const pool = simularVentasCadena(farmacias, capaNSE, CADENA);
-  const analogos = seleccionarAnalogos(rasgos, pool, 5);
-  const pred = predecirVenta(analogos);
-  if (pred) {
-    console.log(`\nVenta mensual estimada: ${fmtCLP(pred.ventaEstimadaCLP)} (rango ${fmtCLP(pred.rangoCLP[0])}–${fmtCLP(pred.rangoCLP[1])}) [SIMULADA]`);
-    for (const a of pred.analogos) {
-      console.log(`  · ${a.tienda.farmacia.nombre} (${a.tienda.farmacia.comuna}) — similitud ${fmtPct(a.similitud)}, venta ${fmtCLP(a.tienda.ventaMensualCLP)}`);
+  const rm = ruta("modelo_ventas.json", "public/data/modelo_ventas.json");
+  const modelo: ModeloVentas = JSON.parse(readFileSync(rm.ruta, "utf-8"));
+  const zonas = csv<ZonaDemanda>(ruta("demanda_hex.csv", "public/data/demanda_hex.csv").ruta);
+  const rural = csv<DemandaRural>(ruta("demanda_rural.csv", "public/data/demanda_rural.csv").ruta);
+  if (rm.muestra) console.warn("⚠  Modelo de ventas con la muestra publicada: demanda solo de Providencia y Ñuñoa.");
+
+  console.log("Estimando la venta de cada farmacia (Huff calibrado)…");
+  const base = ventasBase(farmacias, zonas, rural, modelo);
+  const ap = simularApertura(centro, CADENA, farmacias, zonas, rural, modelo, base);
+  const canib = ap.ventaEstimadaMes > 0 ? ap : null;
+  if (canib) {
+    const o = canib.origen;
+    console.log(`\nVenta mensual estimada: ${fmtCLP(canib.ventaEstimadaMes)} [ESTIMADA, corte ${modelo.fecha_corte}]`);
+    console.log(`  sale de: red propia ${fmtCLP(o.propia)} (${fmtPct(canib.pctDesdePropias)}) · otras cadenas ${fmtCLP(o.otrasCadenas)} · independientes ${fmtCLP(o.independientes)}`);
+    for (const t of canib.propias.slice(0, 5)) {
+      console.log(`  · ${t.farmacia.nombre} a ${t.distanciaM} m: ${fmtCLP(t.ventaAntes)} → ${fmtCLP(t.ventaDespues)} (−${(t.pctCanibalizado * 100).toFixed(1)}%)`);
     }
+  } else {
+    console.log("\nVenta mensual estimada: s/d (sin demanda modelada en la zona)");
   }
 
-  const canib = predecirCanibalizacion(centro, farmacias, capaNSE, CADENA);
-  console.log(`\nCanibalización predicha: ${fmtPct(canib.pctDesdePropias)} de la venta nueva saldría de la red propia`);
-  for (const t of canib.porTienda.slice(0, 5)) {
-    console.log(`  · ${t.farmacia.nombre} a ${t.distanciaM} m → impacto −${fmtPct(t.pctCanibalizado)}`);
+  const pool = ventasEstimadasCadena(farmacias, capaNSE, base, CADENA);
+  const pred = predecirVenta(seleccionarAnalogos(rasgos, pool, 5));
+  if (pred) {
+    console.log(`\nReferencia por análogos: ${fmtCLP(pred.ventaEstimadaCLP)} (rango ${fmtCLP(pred.rangoCLP[0])}–${fmtCLP(pred.rangoCLP[1])})`);
+    for (const a of pred.analogos) {
+      console.log(`  · ${a.tienda.farmacia.nombre} (${a.tienda.farmacia.comuna}) — similitud ${fmtPct(a.similitud)}, venta estimada ${fmtCLP(a.tienda.ventaMensualCLP)}`);
+    }
   }
 
   const score = calcularScore(rasgos, canib);

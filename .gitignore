@@ -61,4 +61,6 @@ service-account*.json
 *.sqlite
 *.sqlite3
 !src/data/*.csv
+!public/data/demanda_hex.csv
+!public/data/demanda_rural.csv
 farmacias.full.csv

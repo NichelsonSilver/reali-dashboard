@@ -398,3 +398,39 @@ export interface KPIs {
     e: number;
   };
 }
+
+// ── Modelo de ventas (SCRAPER/TERRITORIO/exportar_modelo_app.py) ─────────────
+
+/** Demanda mensual de farmacia de un hexágono H3, en pesos de venta (ya ajustada al SII). */
+export interface ZonaDemanda {
+  h3: string;
+  lat: number;
+  lon: number;
+  cod_comuna: number;
+  comuna: string;
+  region: string;
+  demanda_mes: number;
+}
+
+/** Demanda de los hogares rurales de una comuna; se reparte entre sus farmacias. */
+export interface DemandaRural {
+  cod_comuna: number;
+  comuna: string;
+  region: string;
+  demanda_rural_mes: number;
+}
+
+/** Parámetros del Huff calibrado (public/data/modelo_ventas.json). */
+export interface ModeloVentas {
+  fecha_corte: string;
+  uf: number;
+  factor_sii: number;
+  alfa: number;
+  beta: number;
+  piso_m: number;
+  radio_m: number;
+  vecinas_respaldo: number;
+  atractivo_formato: Record<string, number>;
+  /** Cadenas con atractivo propio; las que no están compiten como independiente (1). */
+  atractivo_cadena: Record<string, number>;
+}

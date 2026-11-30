@@ -1,5 +1,6 @@
 // Página "Evaluar Sitio": dirección → dosier territorial imprimible (Ctrl+P → PDF).
-// Orquesta el motor territorial, análogos, canibalización y scoring, y arma
+// Orquesta el motor territorial, la venta estimada del sitio y su
+// canibalización (Huff calibrado, utils/ventasHuff), análogos y scoring, y arma
 // el dosier con mapa de entorno, imagen satelital (Esri) y foto de fachada
 // (Mapillary si hay token VITE_MAPILLARY_TOKEN, o subida manual).
 
@@ -14,15 +15,17 @@ import {
 } from "../utils/territorio";
 import {
   RasgosSitio, TiendaConVenta, PrediccionVenta, rasgosDesdeVector,
-  simularVentasCadena, seleccionarAnalogos, predecirVenta,
+  ventasEstimadasCadena, seleccionarAnalogos, predecirVenta,
 } from "../utils/analogos";
-import { ResultadoCanibalizacion, predecirCanibalizacion } from "../utils/canibalizacion";
+import { ResultadoApertura, simularApertura, ventasBase } from "../utils/ventasHuff";
+import { useModeloVentas } from "../hooks/useModeloVentas";
 import { ScoreSitio, calcularScore } from "../utils/scoring";
 import { useCapaNSE, useManzanasRM, Manzanas } from "../hooks/useGeoCapas";
 
 const CADENA_CLIENTE = "Cruz Verde" as const;
 
-// Pool de tiendas con venta simulada — costoso de calcular, se cachea por sesión.
+// Venta estimada de cada farmacia y pool de análogos — costosos, se cachean por sesión.
+let baseCache: Map<string, number> | null = null;
 let poolCache: TiendaConVenta[] | null = null;
 
 interface Evaluacion {
@@ -30,12 +33,14 @@ interface Evaluacion {
   vector: VectorSitio;
   rasgos: RasgosSitio;
   prediccion: PrediccionVenta | null;
-  canibalizacion: ResultadoCanibalizacion;
+  /** Venta del sitio y de dónde sale. Null sin modelo de ventas o sin demanda alrededor. */
+  apertura: ResultadoApertura | null;
   score: ScoreSitio;
 }
 
 const fmtCLP = (v: number) => `$${(v / 1e6).toLocaleString("es-CL", { maximumFractionDigits: 1 })} M`;
 const fmtPct = (v: number) => `${Math.round(v * 100)}%`;
+const fmtPct1 = (v: number) => `${(v * 100).toLocaleString("es-CL", { maximumFractionDigits: 1 })}%`;
 
 // ── Imagen satelital (Esri World Imagery export, sin API key) ────────────────
 
@@ -119,6 +124,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
 
   const { data: capaNSE } = useCapaNSE(true);
   const { data: manzanas } = useManzanasRM(true);
+  const { data: insumosVentas } = useModeloVentas();
   const fotoMapillary = useFotoMapillary(evaluacion ? evaluacion.vector.centro : null);
   const inputFoto = useRef<HTMLInputElement>(null);
 
@@ -159,12 +165,19 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
         const centro: Punto = { lat: sitio.lat, lon: sitio.lon };
         const vector = calcularVectorSitio(centro, farmacias, capaNSE, manzanas as Manzanas | null);
         const rasgos = rasgosDesdeVector(vector, CADENA_CLIENTE);
-        if (!poolCache) poolCache = simularVentasCadena(farmacias, capaNSE, CADENA_CLIENTE);
-        const analogos = seleccionarAnalogos(rasgos, poolCache, 5);
-        const prediccion = predecirVenta(analogos);
-        const canibalizacion = predecirCanibalizacion(centro, farmacias, capaNSE, CADENA_CLIENTE);
-        const score = calcularScore(rasgos, canibalizacion);
-        setEvaluacion({ sitio, vector, rasgos, prediccion, canibalizacion, score });
+        let prediccion = null;
+        let apertura: ResultadoApertura | null = null;
+        if (insumosVentas) {
+          const { modelo, zonas, rural } = insumosVentas;
+          if (!baseCache) baseCache = ventasBase(farmacias, zonas, rural, modelo);
+          if (!poolCache) poolCache = ventasEstimadasCadena(farmacias, capaNSE, baseCache, CADENA_CLIENTE);
+          prediccion = predecirVenta(seleccionarAnalogos(rasgos, poolCache, 5));
+          const r = simularApertura(centro, CADENA_CLIENTE, farmacias, zonas, rural, modelo, baseCache);
+          // fuera de la cobertura de la demanda (la demo trae dos comunas) no hay cifra
+          apertura = r.ventaEstimadaMes > 0 ? r : null;
+        }
+        const score = calcularScore(rasgos, apertura);
+        setEvaluacion({ sitio, vector, rasgos, prediccion, apertura, score });
         setEstado("listo");
       } catch (e) {
         setEstado("error");
@@ -277,10 +290,10 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
           {/* Resumen ejecutivo */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, marginTop: 16 }}>
             {[
-              { k: "Venta mensual estimada", v: ev.prediccion ? fmtCLP(ev.prediccion.ventaEstimadaCLP) : "s/d" },
+              { k: "Venta mensual estimada", v: ev.apertura ? fmtCLP(ev.apertura.ventaEstimadaMes) : "s/d" },
               { k: "Hogares a 1 km", v: ev.rasgos.hogares1km.toLocaleString("es-CL") },
               { k: "Competencia a 500 m", v: `${ev.rasgos.competidores500} locales` },
-              { k: "Canibalización predicha", v: fmtPct(ev.canibalizacion.pctDesdePropias) },
+              { k: "Desde la red propia", v: ev.apertura ? fmtPct(ev.apertura.pctDesdePropias) : "s/d" },
             ].map((c) => (
               <div key={c.k} style={{ background: "#F4F1EA", border: "1px solid #E3DFD3", borderRadius: 8, padding: "10px 12px" }}>
                 <div style={{ fontSize: 15, fontWeight: 800, color: "#0B1A2E" }}>{c.v}</div>
@@ -401,11 +414,11 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
                       <td style={celda}>{a.tienda.farmacia.nombre}</td>
                       <td style={celda}>{a.tienda.farmacia.comuna}</td>
                       <td style={celda}>{fmtPct(a.similitud)}</td>
-                      <td style={celda}>{fmtCLP(a.tienda.ventaMensualCLP)}{a.tienda.ventaSimulada ? " *" : ""}</td>
+                      <td style={celda}>{fmtCLP(a.tienda.ventaMensualCLP)}{a.tienda.origenVenta === "estimada" ? " *" : ""}</td>
                     </tr>
                   ))}
                   <tr>
-                    <td style={{ ...celda, fontWeight: 700 }} colSpan={3}>Venta estimada del sitio (ponderada por similitud)</td>
+                    <td style={{ ...celda, fontWeight: 700 }} colSpan={3}>Referencia por análogos (ponderada por similitud)</td>
                     <td style={{ ...celda, fontWeight: 700 }}>
                       {fmtCLP(ev.prediccion.ventaEstimadaCLP)}
                       <span style={{ fontWeight: 400, color: "#5D6880" }}> · rango {fmtCLP(ev.prediccion.rangoCLP[0])}–{fmtCLP(ev.prediccion.rangoCLP[1])}</span>
@@ -414,37 +427,53 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
                 </tbody>
               </table>
               <p style={{ fontSize: 10, color: "#8A92A3", marginTop: 6 }}>
-                * Ventas simuladas (40–120 M CLP/mes, correlacionadas con el entorno) mientras no se disponga de datos reales del cliente. El modelo se recalibra automáticamente al cargar ventas reales.
+                * Venta estimada por el modelo de demanda (no reportada por la cadena), la misma con que se estima el sitio. Se reemplaza por la venta real al cargarla.
               </p>
             </Seccion>
           )}
 
           {/* Canibalización */}
-          <Seccion titulo="Canibalización de red propia (modelo Huff)">
-            <div style={{ fontSize: 11.5, color: "#3E4A61", marginBottom: 8 }}>
-              Se estima que el <strong>{fmtPct(ev.canibalizacion.pctDesdePropias)}</strong> de la demanda que capture el sitio nuevo provendría de tiendas {CADENA_CLIENTE} existentes (β = {ev.canibalizacion.params.beta}, radio de demanda {ev.canibalizacion.params.radioDemandaM / 1000} km).
-            </div>
-            {ev.canibalizacion.porTienda.length > 0 ? (
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr>
-                    <th style={cabecera}>Tienda propia afectada</th>
-                    <th style={cabecera}>Distancia</th>
-                    <th style={cabecera}>Impacto predicho en su venta</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ev.canibalizacion.porTienda.slice(0, 6).map((t) => (
-                    <tr key={t.farmacia.id}>
-                      <td style={celda}>{t.farmacia.nombre}</td>
-                      <td style={celda}>{t.distanciaM.toLocaleString("es-CL")} m</td>
-                      <td style={{ ...celda, color: t.pctCanibalizado > 0.15 ? "#C13B3B" : "#3E4A61" }}>−{fmtPct(t.pctCanibalizado)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <Seccion titulo="De dónde sale la venta del sitio (modelo Huff)">
+            {ev.apertura ? (
+              <>
+                <div style={{ fontSize: 11.5, color: "#3E4A61", marginBottom: 8 }}>
+                  De los <strong>{fmtCLP(ev.apertura.ventaEstimadaMes)}</strong> mensuales que capturaría el sitio,{" "}
+                  <strong>{fmtCLP(ev.apertura.origen.propia)} ({fmtPct(ev.apertura.pctDesdePropias)})</strong> saldrían de tiendas {CADENA_CLIENTE} existentes,{" "}
+                  {fmtCLP(ev.apertura.origen.otrasCadenas)} de otras cadenas y {fmtCLP(ev.apertura.origen.independientes)} de independientes.
+                  La demanda de la zona no crece con la apertura: el sitio se lleva lo que pierden sus vecinas.
+                </div>
+                {ev.apertura.propias.length > 0 ? (
+                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                    <thead>
+                      <tr>
+                        <th style={cabecera}>Tienda propia afectada</th>
+                        <th style={cabecera}>Distancia</th>
+                        <th style={cabecera}>Venta hoy *</th>
+                        <th style={cabecera}>Con el sitio</th>
+                        <th style={cabecera}>Impacto</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ev.apertura.propias.slice(0, 6).map((t) => (
+                        <tr key={t.farmacia.id}>
+                          <td style={celda}>{t.farmacia.nombre} · {t.farmacia.direccion.replace(/[,\s]+$/, "")}</td>
+                          <td style={celda}>{t.distanciaM.toLocaleString("es-CL")} m</td>
+                          <td style={celda}>{fmtCLP(t.ventaAntes)}</td>
+                          <td style={celda}>{fmtCLP(t.ventaDespues)}</td>
+                          <td style={{ ...celda, color: t.pctCanibalizado > 0.15 ? "#C13B3B" : "#3E4A61" }}>−{fmtPct1(t.pctCanibalizado)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <p style={{ fontSize: 11.5, color: "#5D6880" }}>Ninguna tienda {CADENA_CLIENTE} pierde venta con este sitio — canibalización nula.</p>
+                )}
+                <p style={{ fontSize: 10, color: "#8A92A3", marginTop: 6 }}>
+                  * Venta estimada, no reportada por la cadena: demanda de farmacia por hexágono (Censo 2024 × gasto de la IX EPF por grupo socioeconómico, más flujo DTPM en el Gran Santiago), repartida entre las farmacias por distancia (β = {ev.apertura.modelo.beta}, radio {ev.apertura.modelo.radio_m / 1000} km) y atractivo de cada cadena calibrado con las ventas del rubro en el SII. Corte {ev.apertura.modelo.fecha_corte}.
+                </p>
+              </>
             ) : (
-              <p style={{ fontSize: 11.5, color: "#5D6880" }}>No hay tiendas {CADENA_CLIENTE} dentro del radio de análisis — canibalización nula.</p>
+              <p style={{ fontSize: 11.5, color: "#5D6880" }}>Sin datos de demanda para este sitio: la estimación de venta y canibalización no está disponible en esta zona.</p>
             )}
           </Seccion>
 
@@ -479,7 +508,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
 
           {/* Pie */}
           <div style={{ marginTop: 24, paddingTop: 10, borderTop: "1px solid #E3DFD3", fontSize: 9.5, color: "#8A92A3", lineHeight: 1.5 }}>
-            Fuentes: registro nacional de farmacias MINSAL · Censo 2024 (INE) · NSE estimado por unidad vecinal: tramos del Registro Social de Hogares (bidat.gob.cl) calibrados al GSE AIM Chile 2023 por comuna · imagen satelital Esri World Imagery · geocodificación OpenStreetMap/Nominatim.
+            Fuentes: registro nacional de farmacias MINSAL · Censo 2024 (INE) · NSE estimado por unidad vecinal: tramos del Registro Social de Hogares (bidat.gob.cl) calibrados al GSE AIM Chile 2023 por comuna · venta estimada: IX Encuesta de Presupuestos Familiares (INE), subidas DTPM, ventas del rubro y casas matrices (SII) · imagen satelital Esri World Imagery · geocodificación OpenStreetMap/Nominatim.
             Documento generado por REALI (realidata.cl). Población y hogares por manzana disponibles solo en Región Metropolitana.
           </div>
         </div>
@@ -489,7 +518,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
       {!ev && estado !== "calculando" && (
         <div className="no-print" style={{ maxWidth: 820, margin: "60px auto", textAlign: "center", color: "#8A92A3", padding: "0 16px" }}>
           <div style={{ fontSize: 40, marginBottom: 10 }}>📍</div>
-          <p style={{ fontSize: 13.5 }}>Ingresa la dirección de un local candidato y genera su dosier territorial:<br />competencia, perfil NSE, venta estimada por análogos, canibalización y score.</p>
+          <p style={{ fontSize: 13.5 }}>Ingresa la dirección de un local candidato y genera su dosier territorial:<br />competencia, perfil NSE, venta estimada, canibalización, análogos y score.</p>
         </div>
       )}
     </div>

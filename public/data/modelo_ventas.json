@@ -1,0 +1,25 @@
+{
+ "fecha_corte": "2026-10",
+ "uf": 41439.89,
+ "factor_sii": 1.82,
+ "alfa": 0.3,
+ "beta": 2.0,
+ "piso_m": 100.0,
+ "radio_m": 3700,
+ "vecinas_respaldo": 3,
+ "atractivo_formato": {
+  "farmacia": 1.0,
+  "perfumeria": 0.3
+ },
+ "atractivo_cadena": {
+  "Ahumada": 7.57,
+  "Cruz Verde": 7.57,
+  "Dr. Simi": 1.13,
+  "Knop": 14.14,
+  "Liquimax": 7.34,
+  "Maicao": 7.34,
+  "Preunic": 7.34,
+  "Redfarma": 7.34,
+  "Salcobrand": 14.14
+ }
+}

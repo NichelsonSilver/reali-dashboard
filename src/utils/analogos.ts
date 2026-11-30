@@ -1,11 +1,11 @@
-// Modelo de análogos: estima la venta de un sitio candidato a partir de las
-// tiendas propias más parecidas (mismo perfil de entorno).
+// Modelo de análogos: las tiendas propias más parecidas al sitio (mismo
+// perfil de entorno) y su venta. Es la referencia del dosier, no la cifra
+// principal: la venta del sitio la estima el Huff calibrado (ventasHuff.ts).
 //
-// Mientras la cadena cliente no entregue ventas reales, se SIMULAN ventas entre
-// 40 y 120 millones CLP correlacionadas con el entorno (NSE, hogares,
-// competencia) más ruido determinístico por tienda — así el modelo demuestra
-// comportamiento creíble y el reemplazo por datos reales es un cambio de
-// fuente, no de arquitectura (ver aplicarVentasReales).
+// Mientras la cadena cliente no entregue ventas reales, la venta de cada
+// tienda es la ESTIMADA por el mismo Huff (ventasBase). Hasta 2026-11 era
+// simulada (40-120 M CLP con ruido por id); el reemplazo por datos reales
+// sigue siendo un cambio de fuente, no de arquitectura (aplicarVentasReales).
 
 import { Farmacia, CadenaFarmaceutica } from "../types";
 import {
@@ -48,74 +48,36 @@ export function rasgosDesdeVector(v: VectorSitio, cadenaPropia: CadenaFarmaceuti
   };
 }
 
-// ── PRNG determinístico por tienda ───────────────────────────────────────────
-
-function hashFNV1a(s: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
-
-function mulberry32(seed: number): () => number {
-  let a = seed;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-// ── Ventas simuladas ─────────────────────────────────────────────────────────
-
-export const VENTA_MIN_CLP = 40_000_000;
-export const VENTA_MAX_CLP = 120_000_000;
+// ── Ventas de la red propia ──────────────────────────────────────────────────
 
 export interface TiendaConVenta {
   farmacia: Farmacia;
   rasgos: RasgosSitio;
   ventaMensualCLP: number;
-  ventaSimulada: boolean;
+  /** estimada = Huff calibrado (ventasHuff.ts); real = la entregó la cadena. */
+  origenVenta: "estimada" | "real";
 }
 
-// Venta esperada según atractivo del entorno: más hogares y NSE más alto
-// suben la venta; competencia inmediata la baja. El ruido (±15%) es
-// determinístico por id para que la demo sea reproducible.
-function simularVenta(rasgos: RasgosSitio, hogaresP90: number, id: string): number {
-  const normHog = Math.min(rasgos.hogares1km / Math.max(hogaresP90, 1), 1);
-  const calidadNSE = rasgos.pctNSEAlto * 1 + rasgos.pctNSEMedio * 0.6 + rasgos.pctNSEBajo * 0.3;
-  const presionComp = 1 - Math.min(rasgos.competidores500 / 10, 1);
-  const atractivo = 0.5 * normHog + 0.3 * calidadNSE + 0.2 * presionComp; // 0..1
-  const rand = mulberry32(hashFNV1a(id))();
-  const ruido = 0.85 + 0.3 * rand; // 0.85 .. 1.15
-  const venta = (VENTA_MIN_CLP + atractivo * (VENTA_MAX_CLP - VENTA_MIN_CLP)) * ruido;
-  return Math.round(Math.min(Math.max(venta, VENTA_MIN_CLP), VENTA_MAX_CLP));
-}
-
-// Calcula rasgos y venta simulada para todas las tiendas de una cadena.
-// Costo O(tiendas × farmacias) + O(tiendas × UVs); para Cruz Verde en Chile
-// (~800 tiendas) toma unos segundos — cachear el resultado por sesión.
-export function simularVentasCadena(
+// Rasgos y venta estimada de todas las tiendas de una cadena. Las que no
+// tienen venta en `ventas` (no compiten: cerradas temporalmente) quedan fuera.
+// Costo O(tiendas × farmacias) + O(tiendas × UVs): cachear por sesión.
+export function ventasEstimadasCadena(
   farmacias: Farmacia[],
   capaNSE: CapaNSE,
+  ventas: Map<string, number>,
   cadena: CadenaFarmaceutica = "Cruz Verde",
 ): TiendaConVenta[] {
-  const tiendas = farmacias.filter((f) => f.cadena === cadena);
-  const conRasgos = tiendas.map((t) => {
-    const v = calcularVectorSitio({ lat: t.lat, lon: t.lon }, farmacias, capaNSE, null);
-    return { farmacia: t, rasgos: rasgosDesdeVector(v, cadena) };
-  });
-  const hogs = conRasgos.map((t) => t.rasgos.hogares1km).sort((a, b) => a - b);
-  const p90 = hogs[Math.floor(hogs.length * 0.9)] ?? 1;
-  return conRasgos.map((t) => ({
-    ...t,
-    ventaMensualCLP: simularVenta(t.rasgos, p90, t.farmacia.id),
-    ventaSimulada: true,
-  }));
+  return farmacias
+    .filter((f) => f.cadena === cadena && ventas.has(f.id))
+    .map((t) => {
+      const v = calcularVectorSitio({ lat: t.lat, lon: t.lon }, farmacias, capaNSE, null);
+      return {
+        farmacia: t,
+        rasgos: rasgosDesdeVector(v, cadena),
+        ventaMensualCLP: Math.round(ventas.get(t.id)!),
+        origenVenta: "estimada" as const,
+      };
+    });
 }
 
 // Cuando lleguen las ventas reales de la cadena (id de farmacia → venta mensual),
@@ -127,7 +89,7 @@ export function aplicarVentasReales(
   return tiendas.map((t) => {
     const real = ventasReales.get(t.farmacia.id);
     return real !== undefined
-      ? { ...t, ventaMensualCLP: real, ventaSimulada: false }
+      ? { ...t, ventaMensualCLP: real, origenVenta: "real" as const }
       : t;
   });
 }

@@ -82,15 +82,48 @@ def clasificar_por_percentil(percentil: float, dist: dict[str, float]) -> str:
     return "AB"
 
 
-def percentiles(uvs: list[dict]) -> list[float]:
+def percentiles(uvs: list[dict], clave: str = "peso") -> list[float]:
     """Percentil de cada UV (ya ordenadas por puntaje) en el punto medio de su
     masa de hogares."""
-    total = sum(u["total"] for u in uvs)
+    total = sum(u[clave] for u in uvs)
     salida, acumulado = [], 0.0
     for u in uvs:
-        salida.append((acumulado + u["total"] / 2) / total)
-        acumulado += u["total"]
+        salida.append((acumulado + u[clave] / 2) / total)
+        acumulado += u[clave]
     return salida
+
+
+def peso_hogares(hog_censo: float, hog_rsh: float) -> float:
+    """Masa de hogares de la UV para el ranking.
+
+    Desde 2026-11 manda el censo 2024: el RSH sub-registra los hogares de
+    ingreso alto (inscribirse sirve para pedir beneficios), así que pesar por
+    RSH achica las UV ricas y los cortes AIM de la comuna se corren hacia
+    abajo, pintando de AB a UV de clase media. Las UV sin manzanas censales
+    (rurales: el shapefile de manzanas no trae lo disperso) conservan el RSH.
+    """
+    return hog_censo if hog_censo > 0 else hog_rsh
+
+
+def hogares_censo_por_uv(uvs: list[dict]) -> list[float]:
+    """Suma los hogares de las manzanas del censo 2024 cuyo punto cae en cada UV."""
+    import numpy as np
+    from shapely import STRtree, points
+
+    from censo_manzanas import leer_manzanas
+
+    m = leer_manzanas()
+    m = m[m["hogares"].notna()]
+    pts = points(m["lon"].to_numpy(), m["lat"].to_numpy())
+    arbol = STRtree([u["geom"] for u in uvs])
+    i_pt, i_uv = arbol.query(pts, predicate="within")
+    # una manzana en el borde de dos UV simplificadas cuenta en la primera
+    _, primero = np.unique(i_pt, return_index=True)
+    i_pt, i_uv = i_pt[primero], i_uv[primero]
+    suma = np.zeros(len(uvs))
+    np.add.at(suma, i_uv, m["hogares"].to_numpy(dtype=float)[i_pt])
+    print(f"Manzanas del censo ubicadas en una UV: {len(i_pt):,} de {len(m):,}")
+    return suma.tolist()
 
 # Tolerancia de simplificación en grados (~30 m) para reducir peso del GeoJSON
 SIMPLIFY_TOL = 0.0003
@@ -146,6 +179,10 @@ def main() -> None:
         score = sum(ORDEN_TRAMO[t] * hogares[t] for t in TRAMOS) / total
         uvs.append({"row": row, "hogares": hogares, "total": total,
                     "score": score, "geom": geom})
+
+    for u, hc in zip(uvs, hogares_censo_por_uv(uvs)):
+        u["hog_censo"] = hc
+        u["peso"] = peso_hogares(hc, u["total"])
 
     # Pasada 2: percentil nacional (se conserva como propiedad) y percentil
     # dentro de la comuna, que es el que clasifica contra la distribución AIM
