@@ -410,6 +410,8 @@ export interface ZonaDemanda {
   comuna: string;
   region: string;
   demanda_mes: number;
+  /** La de los que viven en la celda; demanda_mes − esto es el saldo de la gente de paso. */
+  demanda_residente_mes?: number;
 }
 
 /** Demanda de los hogares rurales de una comuna; se reparte entre sus farmacias. */
@@ -433,4 +435,8 @@ export interface ModeloVentas {
   atractivo_formato: Record<string, number>;
   /** Cadenas con atractivo propio; las que no están compiten como independiente (1). */
   atractivo_cadena: Record<string, number>;
+  /** Lealtad a la marca del Huff anidado (1 = Huff simple). Supuesto, sin calibrar. */
+  lambda_marca?: number;
+  /** Atractivo por cadena calibrado con el SII para cada λ que el dosier deja elegir. */
+  atractivo_por_lambda?: Record<string, Record<string, number>>;
 }

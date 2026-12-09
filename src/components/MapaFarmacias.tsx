@@ -1,26 +1,71 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, type CSSProperties } from "react";
 import { MapContainer, TileLayer, GeoJSON, useMap } from "react-leaflet";
 import type { Feature } from "geojson";
 import L from "leaflet";
 import { Bencinera, Farmacia, Ferreteria, Gimnasio, TiendaConveniencia, TiendaMascotas } from "../types";
 import type { SucursalBancaria, Supermercado } from "../types";
 import {
-  COLORES_CADENA, ETIQUETA_SEGMENTO, LOGO_CADENA, EMAIL_REPORTES, TILES, type TileKey,
+  COLORES_CADENA, ETIQUETA_SEGMENTO, EMAIL_REPORTES, TILES, type TileKey,
   COLORES_BANDERA, COLOR_BANDERA_OTRA, ETIQUETA_SEGMENTO_BENCINERA, ETIQUETA_FORMATO_BENCINERA,
-  COLORES_CONVENIENCIA, ETIQUETA_FORMATO_CONVENIENCIA, MARCAS_CONVENIENCIA,
-  COLORES_FERRETERIA, ETIQUETA_FORMATO_FERRETERIA, MARCAS_FERRETERIA,
-  COLORES_MASCOTAS, MARCAS_MASCOTAS,
-  COLORES_SUPERMERCADO, ETIQUETA_FORMATO_SUPERMERCADO, MARCAS_SUPERMERCADO,
-  COLORES_GIMNASIO, MARCAS_GIMNASIO,
-  COLORES_BANCO, ETIQUETA_FORMATO_BANCO, ETIQUETA_SEGMENTO_BANCO, MARCAS_BANCO,
+  COLORES_CONVENIENCIA, ETIQUETA_FORMATO_CONVENIENCIA,
+  COLORES_FERRETERIA, ETIQUETA_FORMATO_FERRETERIA,
+  COLORES_MASCOTAS,
+  COLORES_SUPERMERCADO, ETIQUETA_FORMATO_SUPERMERCADO,
+  COLORES_GIMNASIO,
+  COLORES_BANCO, ETIQUETA_FORMATO_BANCO, ETIQUETA_SEGMENTO_BANCO,
 } from "../constants";
 import { useManzanasRM, type ManzanaProps } from "../hooks/useGeoCapas";
 import { useBencineras, useConveniencia, useFerreterias, useGimnasios, useMascotas } from "../hooks/useCapasVerticales";
 import { useBancos, useSupermercados } from "../hooks/useCapasVerticales";
 import { dibujables } from "../utils/coordenadas";
+import CapaMarcas, { type Aspecto } from "./CapaMarcas";
+import {
+  FORMA_CADENA, esPunto, logoMarca, iconoRubroUrl, TRAZOS_RUBRO, type IconoRubro,
+} from "../utils/marcasMapa";
 import {
   colorParaValor, CORTES, PALETA, ETIQUETA_VARIABLE, type VariableCoropleta,
 } from "../utils/coropleta";
+import { useCalorHex, type ModoCalor, type PropsCeldaCalor } from "../hooks/useCalorHex";
+import { claseDe } from "../utils/calorHex";
+import { CLASES_SCORE } from "../utils/scoring";
+import { CADENA_CLIENTE } from "../constants";
+
+// Escalas de las capas de calor, con contraste contra el gris de los tiles.
+// Score: un tono por banda (gris descartable → rojo alto potencial), para
+// que las bandas de CLASES_SCORE se lean sin la leyenda. Demanda: YlGnBu de
+// ColorBrewer, secuencial, del amarillo (poco gasto) al azul profundo.
+const PALETA_SCORE = ["#B8BEC8", "#FFD23F", "#F7831E", "#C8102E"];
+const PALETA_DEMANDA = ["#FFFFB2", "#A1DAB4", "#41B6C4", "#2C7FB8", "#253494"];
+// Vecinos o de paso: divergente (RdBu de ColorBrewer). Azul = dormitorio (sus
+// vecinos compran afuera), rojo = destino (atrae gasto de gente de paso).
+const PALETA_PASO = ["#2166AC", "#92C5DE", "#F4A582", "#B2182B"];
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+const fmtMM = (v: number) => `$${(v / 1e6).toLocaleString("es-CL", { maximumFractionDigits: v >= 1e8 ? 0 : 1 })} M`;
+
+function tooltipCalor(p: PropsCeldaCalor, modo: ModoCalor): string {
+  const pie = `<div style="font-size:9.5px;color:#6b7280;margin-top:3px">Estimación del modelo REALI · celda H3 ${escapeHtml(p.h3)}</div>`;
+  if (modo === "score") {
+    return `<b>Score ${p.score} · ${escapeHtml(p.clasificacion ?? "")}</b><br/>`
+      + `Una ${escapeHtml(CADENA_CLIENTE)} nueva en el centro de esta celda<br/>`
+      + `Venta estimada: <b>${fmtMM(p.ventaSitio ?? 0)}/mes</b>`
+      + ` · ${Math.round((p.pctPropias ?? 0) * 100)}% desde la red propia<br/>`
+      + `<span style="color:#6b7280">${escapeHtml(p.comuna)}</span>${pie}`;
+  }
+  if (modo === "paso" && p.saldo != null && p.residente != null) {
+    const cabeza = p.saldo > 0
+      ? `<b>Destino · ${pct(p.saldo)} del gasto es de gente de paso</b><br/>`
+        + `Atrae ${fmtMM(p.demanda - p.residente)}/mes sobre lo que gastan sus vecinos<br/>`
+      : `<b>Dormitorio · sus vecinos gastan ${pct(-p.saldo)} afuera</b><br/>`
+        + `${fmtMM(p.residente - p.demanda)}/mes de sus residentes se va a otras celdas<br/>`;
+    return cabeza
+      + `Gasto en la celda ${fmtMM(p.demanda)}/mes · de sus residentes ${fmtMM(p.residente)}/mes<br/>`
+      + `<span style="color:#6b7280">${escapeHtml(p.comuna)}</span>${pie}`;
+  }
+  return `<b>${fmtMM(p.demanda)}/mes</b> de gasto en farmacia<br/>`
+    + `<span style="color:#6b7280">Residentes y flujo de esta celda · ${escapeHtml(p.comuna)}</span>${pie}`;
+}
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
@@ -84,50 +129,26 @@ function popupHTML(f: Farmacia, col: string): string {
   </div>`;
 }
 
-function FarmaciasLayer({ farmacias, logosOn }: { farmacias: Farmacia[]; logosOn: boolean }) {
-  const map = useMap();
+// Farmacias: forma de la cadena lejos, logo cerca. Estable a nivel de módulo
+// para que la capa no se rehaga en cada render.
+const aspectoFarmacia = (f: Farmacia): Aspecto => ({
+  colorMarca: COLORES_CADENA[f.cadena] ?? "#64748b",
+  forma: FORMA_CADENA[f.cadena] ?? "circulo",
+  logo: logoMarca(f.cadena),
+  atenuada: f.estado === "cerrada_temporal",
+  punto: esPunto(f.cadena),
+})
+const popupFarmacia = (f: Farmacia) => popupHTML(f, COLORES_CADENA[f.cadena] ?? "#64748b");
 
-  useEffect(() => {
-    const group = L.layerGroup();
-
-    for (const f of farmacias) {
-      const col = COLORES_CADENA[f.cadena] ?? "#64748b";
-      // Cerrada temporal: se dibuja atenuada y punteada, no desaparece.
-      const temporal = f.estado === "cerrada_temporal";
-      let layer: L.Layer;
-
-      if (logosOn) {
-        const logo = LOGO_CADENA[f.cadena];
-        const html = logo
-          ? `<div class="farm-icon" style="border-color:${col}${temporal ? ";opacity:.4;border-style:dashed" : ""}"><img src="${logo}" alt=""/></div>`
-          : `<div class="farm-icon" style="border-color:${col};background:${col}${temporal ? ";opacity:.4" : ""}"><div class="farm-dot" style="background:${col};border-color:#fff"></div></div>`;
-        const icon = L.divIcon({
-          html, className: "", iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -13],
-        });
-        layer = L.marker([f.lat, f.lon], { icon });
-      } else {
-        layer = L.circleMarker([f.lat, f.lon], {
-          radius: 7, color: temporal ? col : "rgba(255,255,255,0.8)", weight: 1.5,
-          fillColor: col, fillOpacity: temporal ? 0.25 : 0.9,
-          dashArray: temporal ? "2 3" : undefined,
-        });
-      }
-
-      layer.bindPopup(popupHTML(f, col), { maxWidth: 270, minWidth: 220 }).addTo(group);
-    }
-
-    group.addTo(map);
-    return () => { map.removeLayer(group); };
-  }, [map, farmacias, logosOn]);
-
-  return null;
-}
-
-// ── Capas de otros verticales ────────────────────────────────────────────────
-// Forma propia por vertical para que no se confundan con las farmacias (círculos)
-// aunque compartan color: estación = cuadrado, tienda de conveniencia = rombo,
-// ferretería = triángulo, tienda de mascotas = pentágono, gimnasio = estrella,
-// supermercado = hexágono, banco = billete (rectángulo apaisado).
+// ── Entorno del local (capas de otros verticales) ────────────────────────────
+// El color es de las farmacias: es la competencia, lo que se lee primero. El
+// entorno (lo que genera tráfico alrededor de un local) va en un solo tono
+// neutro y se distingue por la forma: estación = cuadrado, conveniencia =
+// rombo, ferretería = triángulo, mascotas = pentágono, gimnasio = estrella,
+// supermercado = hexágono, banco = billete. La marca va en el popup. Con
+// colores por marca, siete rubros encendidos sumaban ~30 colores y una
+// leyenda más alta que el mapa.
+const COLOR_ENTORNO = "#3E4A61";
 
 const COMBUSTIBLE: Record<string, string> = {
   DI: "Diésel", KE: "Kerosene", GLP: "GLP", GNC: "GNC",
@@ -268,55 +289,28 @@ function popupBanco(s: SucursalBancaria, col: string): string {
   </div>`;
 }
 
-type Forma = "cuadrado" | "rombo" | "triangulo" | "pentagono" | "estrella" | "hexagono" | "billete";
-
-// Formas que se dibujan como polígono SVG de 13×12 px (las otras son un div).
-const POLIGONO: Partial<Record<Forma, string>> = {
-  triangulo: "6.5,1 12,11 1,11",
-  pentagono: "6.5,0.8 12.2,4.9 10,11.4 3,11.4 0.8,4.9",
-  hexagono: "3.6,0.8 9.4,0.8 12.4,6 9.4,11.2 3.6,11.2 0.6,6",
-  billete: "0.8,2.8 12.2,2.8 12.2,9.2 0.8,9.2",
-  estrella: "6.5,0.4 8.0,4.5 12.4,4.7 9.0,7.4 10.1,11.6 6.5,9.2 2.9,11.6 4.0,7.4 0.6,4.7 5.0,4.5",
-};
-
-function marcaForma(col: string, forma: Forma, temporal: boolean) {
-  const puntos = POLIGONO[forma];
-  if (puntos) {
-    const relleno = temporal
-      ? `fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="2 1.5"`
-      : `fill="${col}" stroke="#fff" stroke-width="1.5"`;
-    return L.divIcon({
-      html: `<svg width="13" height="12" viewBox="0 0 13 12" style="overflow:visible;filter:drop-shadow(0 0 0.5px rgba(0,0,0,.5))"><polygon points="${puntos}" ${relleno} stroke-linejoin="round"/></svg>`,
-      className: "", iconSize: [13, 12], iconAnchor: [6.5, 7], popupAnchor: [0, -7],
-    });
-  }
-  const giro = forma === "rombo" ? "transform:rotate(45deg);" : "";
-  const relleno = temporal ? `border:1.5px dashed ${col};background:transparent` : `border:1.5px solid #fff;background:${col}`;
-  return L.divIcon({
-    html: `<div style="width:11px;height:11px;${giro}${relleno};box-shadow:0 0 0 0.5px rgba(0,0,0,.35)"></div>`,
-    className: "", iconSize: [11, 11], iconAnchor: [5.5, 5.5], popupAnchor: [0, -6],
-  });
+/** El ícono del rubro en el panel. */
+function IconoRubroSvg({ rubro }: { rubro: IconoRubro }) {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={COLOR_ENTORNO} strokeWidth="2.2"
+      strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}
+      dangerouslySetInnerHTML={{ __html: TRAZOS_RUBRO[rubro] }} />
+  );
 }
 
-function PuntosLayer<T extends { lat: number; lon: number; estado?: string }>({
-  puntos, color, forma, popup,
-}: {
-  puntos: T[]; color: (p: T) => string; forma: Forma; popup: (p: T, col: string) => string;
-}) {
-  const map = useMap();
-  useEffect(() => {
-    const group = L.layerGroup();
-    for (const p of puntos) {
-      const col = color(p);
-      L.marker([p.lat, p.lon], { icon: marcaForma(col, forma, p.estado === "cerrada_temporal") })
-        .bindPopup(popup(p, col), { maxWidth: 270, minWidth: 220 })
-        .addTo(group);
-    }
-    group.addTo(map);
-    return () => { map.removeLayer(group); };
-  }, [map, puntos, color, forma, popup]);
-  return null;
-}
+type Rubro = "super" | "bancos" | "conv" | "bencineras" | "gym" | "ferr" | "masc";
+
+/** Orden del panel. `principal`: generadores de tráfico de una farmacia
+ *  (a la vista); el resto queda plegado en "Más rubros". */
+const RUBROS: { key: Rubro; label: string; icono: IconoRubro; principal: boolean }[] = [
+  { key: "super", label: "Supermercados", icono: "supermercado", principal: true },
+  { key: "bancos", label: "Sucursales bancarias", icono: "banco", principal: true },
+  { key: "conv", label: "Tiendas de conveniencia", icono: "conveniencia", principal: true },
+  { key: "bencineras", label: "Bencineras", icono: "bencinera", principal: false },
+  { key: "gym", label: "Gimnasios", icono: "gimnasio", principal: false },
+  { key: "ferr", label: "Ferreterías", icono: "ferreteria", principal: false },
+  { key: "masc", label: "Tiendas de mascotas", icono: "mascotas", principal: false },
+];
 
 const colorTienda = (t: TiendaConveniencia) => COLORES_CONVENIENCIA[t.cadena] ?? COLOR_BANDERA_OTRA;
 const colorEstacion = (b: Bencinera) => colorBandera(b.cadena);
@@ -325,6 +319,25 @@ const colorMascotas = (t: TiendaMascotas) => COLORES_MASCOTAS[t.cadena] ?? COLOR
 const colorGimnasio = (g: Gimnasio) => COLORES_GIMNASIO[g.cadena] ?? COLOR_BANDERA_OTRA;
 const colorSupermercado = (t: Supermercado) => COLORES_SUPERMERCADO[t.cadena] ?? COLOR_BANDERA_OTRA;
 const colorBanco = (s: SucursalBancaria) => COLORES_BANCO[s.cadena] ?? COLOR_BANDERA_OTRA;
+
+// Entorno: lejos, el ícono del rubro sobre un disco neutro; cerca, el logo de
+// la marca (o el ícono, si la marca no tiene logo todavía).
+function aspectoEntorno<T extends { cadena: string; estado?: string }>(icono: IconoRubro, color: (p: T) => string) {
+  const url = iconoRubroUrl(icono);
+  return (p: T): Aspecto => ({
+    colorMarca: color(p), forma: "circulo", icono: url, fondoIcono: COLOR_ENTORNO,
+    logo: logoMarca(p.cadena), atenuada: p.estado === "cerrada_temporal",
+  });
+}
+const ENTORNO = {
+  bencineras: { aspecto: aspectoEntorno("bencinera", colorEstacion), popup: (b: Bencinera) => popupBencinera(b, colorEstacion(b)) },
+  conv: { aspecto: aspectoEntorno("conveniencia", colorTienda), popup: (t: TiendaConveniencia) => popupConveniencia(t, colorTienda(t)) },
+  ferr: { aspecto: aspectoEntorno("ferreteria", colorFerreteria), popup: (f: Ferreteria) => popupFerreteria(f, colorFerreteria(f)) },
+  masc: { aspecto: aspectoEntorno("mascotas", colorMascotas), popup: (t: TiendaMascotas) => popupMascotas(t, colorMascotas(t)) },
+  gym: { aspecto: aspectoEntorno("gimnasio", colorGimnasio), popup: (g: Gimnasio) => popupGimnasio(g, colorGimnasio(g)) },
+  super: { aspecto: aspectoEntorno("supermercado", colorSupermercado), popup: (t: Supermercado) => popupSupermercado(t, colorSupermercado(t)) },
+  bancos: { aspecto: aspectoEntorno("banco", colorBanco), popup: (b: SucursalBancaria) => popupBanco(b, colorBanco(b)) },
+};
 
 interface ResultadoBusqueda { lat: number; lon: number; display: string; }
 
@@ -375,13 +388,14 @@ interface Props {
   region?: string;
   comuna?: string;
   onComunaClick?: (c: string) => void;
+  /** Todas las farmacias de punto confiable, sin filtros: la competencia del score por celda. */
+  competencia?: Farmacia[];
 }
 
 function enZona<T extends { region: string; comuna: string }>(fs: T[], region?: string, comuna?: string) {
   return fs.filter((f) => (!region || f.region === region) && (!comuna || f.comuna === comuna));
 }
 
-const LEGEND_CADENAS = ["Cruz Verde","Salcobrand","Ahumada","Dr. Simi","Maicao","Knop"] as const;
 
 // Tokens de marca REALI (diseño/paleta.md)
 const C = {
@@ -391,24 +405,33 @@ const C = {
 };
 const CTRL_BG = "rgba(253,252,250,0.95)";
 
-export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick }: Props) {
+export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick, competencia }: Props) {
   const [tile, setTile] = useState<TileKey>("osm");
   const [farmaciasOn, setFarmaciasOn] = useState(true);
-  const [bencinerasOn, setBencinerasOn] = useState(false);
-  const [convOn, setConvOn] = useState(false);
-  const [ferrOn, setFerrOn] = useState(false);
-  const [mascOn, setMascOn] = useState(false);
-  const [gymOn, setGymOn] = useState(false);
-  const [superOn, setSuperOn] = useState(false);
-  const [bancosOn, setBancosOn] = useState(false);
-  const [manzanasOn, setManzanasOn] = useState(false);
-  const [comunasOn, setComunasOn] = useState(false);
-  const [logosOn, setLogosOn] = useState(false);
+  const [rubrosOn, setRubrosOn] = useState<ReadonlySet<Rubro>>(new Set());
+  const [masRubros, setMasRubros] = useState(false);
+  const [capasAbierto, setCapasAbierto] = useState(true);
+  // Comunas, manzanas y las dos capas de calor pintan el fondo: una a la vez.
+  const [territorio, setTerritorio] = useState<"ninguno" | "comunas" | "manzanas" | ModoCalor>("ninguno");
+  const [logosOn, setLogosOn] = useState(true);
   const [variable, setVariable] = useState<VariableCoropleta>("pob");
   const [busqueda, setBusqueda] = useState("");
   const [buscando, setBuscando] = useState(false);
   const [errorBusqueda, setErrorBusqueda] = useState<string | null>(null);
   const [resultadoBusqueda, setResultadoBusqueda] = useState<ResultadoBusqueda | null>(null);
+  const comunasOn = territorio === "comunas";
+  const manzanasOn = territorio === "manzanas";
+  const modoCalor: ModoCalor | null = territorio === "score" || territorio === "demanda" || territorio === "paso" ? territorio : null;
+  const calor = useCalorHex(modoCalor, competencia ?? farmacias);
+  const on = (r: Rubro) => rubrosOn.has(r);
+
+  function alternarRubro(r: Rubro) {
+    setRubrosOn((prev) => {
+      const sig = new Set(prev);
+      if (sig.has(r)) sig.delete(r); else sig.add(r);
+      return sig;
+    });
+  }
 
   // Ref para que los handlers del GeoJSON de comunas siempre llamen la versión fresca del callback.
   const onComunaClickRef = useRef(onComunaClick);
@@ -439,63 +462,53 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
     }
   }
 
-  const bencineras = useBencineras(bencinerasOn);
-  const conveniencia = useConveniencia(convOn);
-  const ferreterias = useFerreterias(ferrOn);
-  const mascotas = useMascotas(mascOn);
-  const gimnasios = useGimnasios(gymOn);
-  const supermercados = useSupermercados(superOn);
-  const bancos = useBancos(bancosOn);
+  // Cada CSV se baja recién al encender su rubro.
+  const bencineras = useBencineras(on("bencineras"));
+  const conveniencia = useConveniencia(on("conv"));
+  const ferreterias = useFerreterias(on("ferr"));
+  const mascotas = useMascotas(on("masc"));
+  const gimnasios = useGimnasios(on("gym"));
+  const supermercados = useSupermercados(on("super"));
+  const bancos = useBancos(on("bancos"));
+
   // La capa cuenta todos los locales de la zona; dibuja los de punto confiable.
-  const bencinerasZona = useMemo(
-    () => enZona(bencineras.datos ?? [], region, comuna), [bencineras.datos, region, comuna]);
-  const convZona = useMemo(
-    () => enZona(conveniencia.datos ?? [], region, comuna), [conveniencia.datos, region, comuna]);
-  const bencinerasMapa = useMemo(() => dibujables(bencinerasZona), [bencinerasZona]);
-  const convMapa = useMemo(() => dibujables(convZona), [convZona]);
-  const ferrZona = useMemo(
-    () => enZona(ferreterias.datos ?? [], region, comuna), [ferreterias.datos, region, comuna]);
-  const ferrMapa = useMemo(() => dibujables(ferrZona), [ferrZona]);
-  const mascZona = useMemo(
-    () => enZona(mascotas.datos ?? [], region, comuna), [mascotas.datos, region, comuna]);
-  const mascMapa = useMemo(() => dibujables(mascZona), [mascZona]);
-  const gymZona = useMemo(
-    () => enZona(gimnasios.datos ?? [], region, comuna), [gimnasios.datos, region, comuna]);
-  const gymMapa = useMemo(() => dibujables(gymZona), [gymZona]);
-  const superZona = useMemo(
-    () => enZona(supermercados.datos ?? [], region, comuna), [supermercados.datos, region, comuna]);
-  const superMapa = useMemo(() => dibujables(superZona), [superZona]);
-  const marcasSuperZona = useMemo(
-    () => MARCAS_SUPERMERCADO.filter((m) => superMapa.some((t) => t.cadena === m)), [superMapa]);
-  const bancosZona = useMemo(
-    () => enZona(bancos.datos ?? [], region, comuna), [bancos.datos, region, comuna]);
-  const bancosMapa = useMemo(() => dibujables(bancosZona), [bancosZona]);
-  const marcasBancoZona = useMemo(
-    () => MARCAS_BANCO.filter((m) => bancosMapa.some((s) => s.cadena === m)), [bancosMapa]);
-  const sinPunto = (bencinerasOn ? bencinerasZona.length - bencinerasMapa.length : 0)
-    + (convOn ? convZona.length - convMapa.length : 0)
-    + (ferrOn ? ferrZona.length - ferrMapa.length : 0)
-    + (mascOn ? mascZona.length - mascMapa.length : 0)
-    + (gymOn ? gymZona.length - gymMapa.length : 0)
-    + (superOn ? superZona.length - superMapa.length : 0)
-    + (bancosOn ? bancosZona.length - bancosMapa.length : 0);
-  // Banderas con color propio que hay en la zona, para la leyenda.
-  const banderasZona = useMemo(
-    () => Object.keys(COLORES_BANDERA).filter((b) => bencinerasMapa.some((e) => e.cadena === b)),
-    [bencinerasMapa],
-  );
-  const hayOtraBandera = bencinerasMapa.some((e) => !(e.cadena in COLORES_BANDERA));
-  const marcasZona = useMemo(
-    () => MARCAS_CONVENIENCIA.filter((m) => convMapa.some((t) => t.cadena === m)), [convMapa]);
-  const marcasFerrZona = useMemo(
-    () => MARCAS_FERRETERIA.filter((m) => ferrMapa.some((f) => f.cadena === m)), [ferrMapa]);
-  const marcasMascZona = useMemo(
-    () => MARCAS_MASCOTAS.filter((m) => mascMapa.some((t) => t.cadena === m)), [mascMapa]);
-  const marcasGymZona = useMemo(
-    () => MARCAS_GIMNASIO.filter((m) => gymMapa.some((g) => g.cadena === m)), [gymMapa]);
+  const zona = useMemo(() => ({
+    bencineras: enZona(bencineras.datos ?? [], region, comuna),
+    conv: enZona(conveniencia.datos ?? [], region, comuna),
+    ferr: enZona(ferreterias.datos ?? [], region, comuna),
+    masc: enZona(mascotas.datos ?? [], region, comuna),
+    gym: enZona(gimnasios.datos ?? [], region, comuna),
+    super: enZona(supermercados.datos ?? [], region, comuna),
+    bancos: enZona(bancos.datos ?? [], region, comuna),
+  }), [bencineras.datos, conveniencia.datos, ferreterias.datos, mascotas.datos,
+       gimnasios.datos, supermercados.datos, bancos.datos, region, comuna]);
+  const mapa = useMemo(() => ({
+    bencineras: dibujables(zona.bencineras),
+    conv: dibujables(zona.conv),
+    ferr: dibujables(zona.ferr),
+    masc: dibujables(zona.masc),
+    gym: dibujables(zona.gym),
+    super: dibujables(zona.super),
+    bancos: dibujables(zona.bancos),
+  }), [zona]);
+
+  const estado: Record<Rubro, { loading: boolean; error: unknown; cargado: boolean }> = {
+    bencineras: { loading: bencineras.loading, error: bencineras.error, cargado: !!bencineras.datos },
+    conv: { loading: conveniencia.loading, error: conveniencia.error, cargado: !!conveniencia.datos },
+    ferr: { loading: ferreterias.loading, error: ferreterias.error, cargado: !!ferreterias.datos },
+    masc: { loading: mascotas.loading, error: mascotas.error, cargado: !!mascotas.datos },
+    gym: { loading: gimnasios.loading, error: gimnasios.error, cargado: !!gimnasios.datos },
+    super: { loading: supermercados.loading, error: supermercados.error, cargado: !!supermercados.datos },
+    bancos: { loading: bancos.loading, error: bancos.error, cargado: !!bancos.datos },
+  };
+
+  const rubrosVisibles = RUBROS.filter((r) => on(r.key));
+  const sinPunto = rubrosVisibles.reduce((n, r) => n + zona[r.key].length - mapa[r.key].length, 0);
+  // "Más rubros" se abre solo si alguno de ellos está encendido.
+  const mostrarSecundarios = masRubros || RUBROS.some((r) => !r.principal && on(r.key));
 
   // Descarga manzanas cuando se activa cualquiera de las dos capas que lo necesita.
-  const { data: manzanas, loading: loadingManz } = useManzanasRM(manzanasOn || comunasOn);
+  const { data: manzanas, loading: loadingManz } = useManzanasRM(comunasOn || manzanasOn);
 
   const estiloManzana = useMemo(
     () => (feat?: Feature) => {
@@ -517,6 +530,23 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
       return { fillColor: color, fillOpacity: 0.18, color, weight: 1.5 };
     },
     [],
+  );
+
+  const titulo: CSSProperties = {
+    fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.text3, marginBottom: 6,
+  };
+  const filaPanel: CSSProperties = {
+    display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.text2, cursor: "pointer", marginBottom: 4,
+  };
+
+  const filaRubro = (r: (typeof RUBROS)[number]) => (
+    <label key={r.key} style={filaPanel}>
+      <input type="checkbox" checked={on(r.key)} onChange={() => alternarRubro(r.key)} />
+      <IconoRubroSvg rubro={r.icono} />
+      {r.label}
+      {estado[r.key].loading && <span style={{ color: C.text3 }}>· cargando…</span>}
+      {!!estado[r.key].error && <span style={{ color: "#C13B3B" }}>· error</span>}
+    </label>
   );
 
   return (
@@ -566,28 +596,35 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
           />
         )}
 
-        {farmaciasOn && <FarmaciasLayer farmacias={farmacias} logosOn={logosOn} />}
-        {bencinerasOn && (
-          <PuntosLayer puntos={bencinerasMapa} color={colorEstacion} forma="cuadrado" popup={popupBencinera} />
+        {/* Capas de calor por hexágono H3 (estimación) */}
+        {modoCalor && calor.geojson && (
+          <GeoJSON
+            key={`calor-${modoCalor}-${calor.geojson.features.length}`}
+            data={calor.geojson}
+            style={(feat) => {
+              const p = feat?.properties as PropsCeldaCalor;
+              const fill = modoCalor === "score"
+                ? PALETA_SCORE[claseDe(p.score ?? 0, CLASES_SCORE.slice(1).map((c) => c.desde))]
+                : modoCalor === "paso"
+                  ? PALETA_PASO[claseDe(p.saldo ?? 0, calor.cortesPaso)]
+                  : PALETA_DEMANDA[claseDe(p.demanda, calor.cortesDemanda)];
+              return { fillColor: fill, fillOpacity: 0.75, color: "#ffffff", weight: 0.6, opacity: 0.8 };
+            }}
+            onEachFeature={(feat, layer) => {
+              layer.bindTooltip(tooltipCalor(feat.properties as PropsCeldaCalor, modoCalor), { sticky: true, direction: "top" });
+            }}
+          />
         )}
-        {convOn && (
-          <PuntosLayer puntos={convMapa} color={colorTienda} forma="rombo" popup={popupConveniencia} />
-        )}
-        {ferrOn && (
-          <PuntosLayer puntos={ferrMapa} color={colorFerreteria} forma="triangulo" popup={popupFerreteria} />
-        )}
-        {mascOn && (
-          <PuntosLayer puntos={mascMapa} color={colorMascotas} forma="pentagono" popup={popupMascotas} />
-        )}
-        {gymOn && (
-          <PuntosLayer puntos={gymMapa} color={colorGimnasio} forma="estrella" popup={popupGimnasio} />
-        )}
-        {superOn && (
-          <PuntosLayer puntos={superMapa} color={colorSupermercado} forma="hexagono" popup={popupSupermercado} />
-        )}
-        {bancosOn && (
-          <PuntosLayer puntos={bancosMapa} color={colorBanco} forma="billete" popup={popupBanco} />
-        )}
+
+        {/* Entorno debajo (alFondo): las farmacias quedan encima aunque se enciendan después */}
+        {on("bancos") && <CapaMarcas puntos={mapa.bancos} aspecto={ENTORNO.bancos.aspecto} popup={ENTORNO.bancos.popup} logos={logosOn} alFondo />}
+        {on("super") && <CapaMarcas puntos={mapa.super} aspecto={ENTORNO.super.aspecto} popup={ENTORNO.super.popup} logos={logosOn} alFondo />}
+        {on("conv") && <CapaMarcas puntos={mapa.conv} aspecto={ENTORNO.conv.aspecto} popup={ENTORNO.conv.popup} logos={logosOn} alFondo />}
+        {on("bencineras") && <CapaMarcas puntos={mapa.bencineras} aspecto={ENTORNO.bencineras.aspecto} popup={ENTORNO.bencineras.popup} logos={logosOn} alFondo />}
+        {on("gym") && <CapaMarcas puntos={mapa.gym} aspecto={ENTORNO.gym.aspecto} popup={ENTORNO.gym.popup} logos={logosOn} alFondo />}
+        {on("ferr") && <CapaMarcas puntos={mapa.ferr} aspecto={ENTORNO.ferr.aspecto} popup={ENTORNO.ferr.popup} logos={logosOn} alFondo />}
+        {on("masc") && <CapaMarcas puntos={mapa.masc} aspecto={ENTORNO.masc.aspecto} popup={ENTORNO.masc.popup} logos={logosOn} alFondo />}
+        {farmaciasOn && <CapaMarcas puntos={farmacias} aspecto={aspectoFarmacia} popup={popupFarmacia} logos={logosOn} />}
         <BuscadorEfecto resultado={resultadoBusqueda} />
       </MapContainer>
 
@@ -669,94 +706,153 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
         position: "absolute", top: 54, left: 12, zIndex: 400,
         background: CTRL_BG, border: `1px solid ${C.border}`,
         borderRadius: 8, padding: "8px 10px", minWidth: 200,
+        maxHeight: "calc(100% - 110px)", overflowY: "auto",
         boxShadow: "0 2px 8px rgba(0,0,0,0.08)", backdropFilter: "blur(4px)",
       }}>
-        <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.text3, marginBottom: 6 }}>
-          Capas
-        </div>
+        <button
+          onClick={() => setCapasAbierto((v) => !v)}
+          title={capasAbierto ? "Plegar capas" : "Mostrar capas"}
+          style={{ ...titulo, display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", border: "none", background: "transparent", padding: 0, cursor: "pointer", marginBottom: capasAbierto ? 6 : 0 }}
+        >
+          <span>Capas{!capasAbierto && rubrosOn.size > 0 ? ` · ${rubrosOn.size + (farmaciasOn ? 1 : 0)} encendidas` : ""}</span>
+          <span style={{ fontSize: 11 }}>{capasAbierto ? "−" : "+"}</span>
+        </button>
+        {capasAbierto && (<>
+        <div style={titulo}>Mercado farmacéutico</div>
 
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.text2, cursor: "pointer", marginBottom: 4 }}>
+        <label style={filaPanel}>
           <input type="checkbox" checked={farmaciasOn} onChange={(e) => setFarmaciasOn(e.target.checked)} />
-          <span style={{ width: 9, height: 9, borderRadius: "50%", background: C.text3, flexShrink: 0 }} />
+          <span style={{ width: 9, height: 9, borderRadius: "50%", background: COLORES_CADENA["Cruz Verde"], flexShrink: 0 }} />
           Farmacias
         </label>
 
         {farmaciasOn && (
-          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.text2, cursor: "pointer", marginBottom: 4, marginLeft: 18 }}>
+          <label style={{ ...filaPanel, marginLeft: 18 }}>
             <input type="checkbox" checked={logosOn} onChange={(e) => setLogosOn(e.target.checked)} />
-            Logos de cadenas
+            Logos al acercar
           </label>
         )}
 
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.text2, cursor: "pointer", marginBottom: 4 }}>
-          <input type="checkbox" checked={bencinerasOn} onChange={(e) => setBencinerasOn(e.target.checked)} />
-          <span style={{ width: 9, height: 9, background: C.text3, flexShrink: 0 }} />
-          Bencineras
-          {bencineras.loading && <span style={{ color: C.text3 }}>· cargando…</span>}
-          {bencineras.error && <span style={{ color: "#C13B3B" }}>· error</span>}
-        </label>
-
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.text2, cursor: "pointer", marginBottom: 4 }}>
-          <input type="checkbox" checked={convOn} onChange={(e) => setConvOn(e.target.checked)} />
-          <span style={{ width: 8, height: 8, background: C.text3, transform: "rotate(45deg)", flexShrink: 0 }} />
-          Tiendas de conveniencia
-          {conveniencia.loading && <span style={{ color: C.text3 }}>· cargando…</span>}
-          {conveniencia.error && <span style={{ color: "#C13B3B" }}>· error</span>}
-        </label>
-
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.text2, cursor: "pointer", marginBottom: 4 }}>
-          <input type="checkbox" checked={ferrOn} onChange={(e) => setFerrOn(e.target.checked)} />
-          <svg width="10" height="9" viewBox="0 0 10 9" style={{ flexShrink: 0 }}><polygon points="5,0 10,9 0,9" fill={C.text3} /></svg>
-          Ferreterías
-          {ferreterias.loading && <span style={{ color: C.text3 }}>· cargando…</span>}
-          {ferreterias.error && <span style={{ color: "#C13B3B" }}>· error</span>}
-        </label>
-
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.text2, cursor: "pointer", marginBottom: 4 }}>
-          <input type="checkbox" checked={mascOn} onChange={(e) => setMascOn(e.target.checked)} />
-          <svg width="10" height="10" viewBox="0 0 10 10" style={{ flexShrink: 0 }}><polygon points="5,0 10,3.8 8.1,10 1.9,10 0,3.8" fill={C.text3} /></svg>
-          Tiendas de mascotas
-          {mascotas.loading && <span style={{ color: C.text3 }}>· cargando…</span>}
-          {mascotas.error && <span style={{ color: "#C13B3B" }}>· error</span>}
-        </label>
-
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.text2, cursor: "pointer", marginBottom: 4 }}>
-          <input type="checkbox" checked={superOn} onChange={(e) => setSuperOn(e.target.checked)} />
-          <svg width="10" height="10" viewBox="0 0 10 10" style={{ flexShrink: 0 }}><polygon points="2.5,0.7 7.5,0.7 10,5 7.5,9.3 2.5,9.3 0,5" fill={C.text3} /></svg>
-          Supermercados
-          {supermercados.loading && <span style={{ color: C.text3 }}>· cargando…</span>}
-          {supermercados.error && <span style={{ color: "#C13B3B" }}>· error</span>}
-        </label>
-
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.text2, cursor: "pointer", marginBottom: 4 }}>
-          <input type="checkbox" checked={gymOn} onChange={(e) => setGymOn(e.target.checked)} />
-          <svg width="10" height="10" viewBox="0 0 10 10" style={{ flexShrink: 0 }}><polygon points="5.0,0.3 6.2,3.6 9.8,3.8 7.0,5.9 7.9,9.3 5.0,7.4 2.1,9.3 3.0,5.9 0.2,3.8 3.8,3.6" fill={C.text3} /></svg>
-          Gimnasios
-          {gimnasios.loading && <span style={{ color: C.text3 }}>· cargando…</span>}
-          {gimnasios.error && <span style={{ color: "#C13B3B" }}>· error</span>}
-        </label>
-
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.text2, cursor: "pointer", marginBottom: 8 }}>
-          <input type="checkbox" checked={bancosOn} onChange={(e) => setBancosOn(e.target.checked)} />
-          <svg width="10" height="10" viewBox="0 0 10 10" style={{ flexShrink: 0 }}><polygon points="0,2.5 10,2.5 10,7.5 0,7.5" fill={C.text3} /></svg>
-          Sucursales bancarias
-          {bancos.loading && <span style={{ color: C.text3 }}>· cargando…</span>}
-          {bancos.error && <span style={{ color: "#C13B3B" }}>· error</span>}
-        </label>
-
-        <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.text3, marginBottom: 6 }}>
-          Territorio
+        <div style={{ ...titulo, marginTop: 8, marginBottom: 2 }}>Entorno del local</div>
+        <div style={{ fontSize: 9.5, color: C.text3, marginBottom: 6, maxWidth: 190, lineHeight: 1.3 }}>
+          Lo que genera tráfico alrededor de una farmacia
         </div>
+        {RUBROS.filter((r) => r.principal).map(filaRubro)}
 
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.text2, cursor: "pointer", marginBottom: 4 }}>
-          <input type="checkbox" checked={comunasOn} onChange={(e) => setComunasOn(e.target.checked)} />
-          Comunas {loadingManz && comunasOn && <span style={{ color: C.text3 }}>· cargando…</span>}
-        </label>
+        <button
+          onClick={() => setMasRubros((v) => !v)}
+          style={{ border: "none", background: "transparent", padding: 0, margin: "2px 0 6px", fontSize: 10.5, color: C.accentText, cursor: "pointer", fontWeight: 600 }}
+        >
+          {mostrarSecundarios ? "▾" : "▸"} Más rubros
+        </button>
+        {mostrarSecundarios && (
+          <div style={{ marginLeft: 4 }}>
+            {RUBROS.filter((r) => !r.principal).map(filaRubro)}
+          </div>
+        )}
 
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: C.text2, cursor: "pointer", marginBottom: 4 }}>
-          <input type="checkbox" checked={manzanasOn} onChange={(e) => setManzanasOn(e.target.checked)} />
-          Manzanas censo 2024 {loadingManz && manzanasOn && <span style={{ color: C.text3 }}>· cargando…</span>}
-        </label>
+        <div style={{ ...titulo, marginTop: 6 }}>Territorio</div>
+
+        {([["comunas", "Comunas"], ["manzanas", "Manzanas censo 2024"]] as const).map(([k, lbl]) => (
+          <label key={k} style={filaPanel}>
+            <input
+              type="checkbox"
+              checked={territorio === k}
+              onChange={(e) => setTerritorio(e.target.checked ? k : "ninguno")}
+            />
+            {lbl} {loadingManz && territorio === k && <span style={{ color: C.text3 }}>· cargando…</span>}
+          </label>
+        ))}
+
+        <div style={{ ...titulo, marginTop: 6, marginBottom: 2 }}>Potencial · estimación</div>
+        {([["score", `Score de apertura ${CADENA_CLIENTE}`], ["demanda", "Demanda de farmacia"], ["paso", "Vecinos o de paso"]] as const).map(([k, lbl]) => (
+          <label key={k} style={filaPanel}>
+            <input
+              type="checkbox"
+              checked={territorio === k}
+              onChange={(e) => setTerritorio(e.target.checked ? k : "ninguno")}
+            />
+            {lbl}
+            {territorio === k && calor.cargando && (
+              <span style={{ color: C.text3 }}>
+                · {calor.progreso ? `${calor.progreso.hechas}/${calor.progreso.total}` : "cargando…"}
+              </span>
+            )}
+            {territorio === k && calor.error && <span style={{ color: "#C13B3B" }}>· error</span>}
+          </label>
+        ))}
+
+        {modoCalor && calor.geojson && (
+          <div style={{ marginLeft: 18, marginBottom: 6, maxWidth: 200 }}>
+            {modoCalor === "score" ? (<>
+              <div style={{ display: "flex", height: 8, borderRadius: 3, overflow: "hidden" }}>
+                {PALETA_SCORE.map((c) => <div key={c} style={{ flex: 1, background: c }} />)}
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, color: C.text3, marginTop: 2 }}>
+                {CLASES_SCORE.map((c) => <span key={c.desde} className="num">{c.desde}</span>)}
+                <span className="num">100</span>
+              </div>
+              <div style={{ fontSize: 9.5, color: C.text3, marginTop: 3, lineHeight: 1.3 }}>
+                Score 0-100 de una {CADENA_CLIENTE} nueva en el centro de cada celda, con el motor de Evaluar Sitio.
+                Bandas: {CLASES_SCORE.map((c) => c.clasificacion.toLowerCase()).join(" · ")}.
+              </div>
+            </>) : modoCalor === "paso" ? (<>
+              <div style={{ display: "flex", height: 8, borderRadius: 3, overflow: "hidden" }}>
+                {PALETA_PASO.map((c) => <div key={c} style={{ flex: 1, background: c }} />)}
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, color: C.text3, marginTop: 2 }}>
+                <span>dormitorio</span>
+                {calor.cortesPaso.map((v, i) => <span key={i} className="num">{v === 0 ? "0" : `${v > 0 ? "+" : "−"}${pct(Math.abs(v))}`}</span>)}
+                <span>destino</span>
+              </div>
+              <div style={{ fontSize: 9.5, color: C.text3, marginTop: 3, lineHeight: 1.3 }}>
+                Quién compra en cada celda. Azul: sus vecinos gastan afuera. Rojo: atrae gasto de gente de paso.
+                Sale de las subidas de transporte público de la tarde (DTPM, día laboral, solo Gran Santiago)
+                {calor.modelo ? `; el modelo mueve ${pct(calor.modelo.alfa)} del gasto residente a donde la gente pasa el día, sin calibrar` : ""}.
+              </div>
+            </>) : (<>
+              <div style={{ display: "flex", height: 8, borderRadius: 3, overflow: "hidden" }}>
+                {PALETA_DEMANDA.map((c) => <div key={c} style={{ flex: 1, background: c }} />)}
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, color: C.text3, marginTop: 2 }}>
+                <span className="num">0</span>
+                {calor.cortesDemanda.map((v, i) => <span key={i} className="num">{Math.round(v / 1e6)}</span>)}
+                <span>+</span>
+              </div>
+              <div style={{ fontSize: 9.5, color: C.text3, marginTop: 3, lineHeight: 1.3 }}>
+                Millones de $ al mes que se gastan en farmacia en cada celda (quintiles). Residentes del Censo 2024 × gasto EPF por GSE, más flujo DTPM, escalado a ventas SII.
+              </div>
+            </>)}
+            {calor.insight && (
+              <div style={{ fontSize: 10, color: C.text, marginTop: 6, padding: "5px 7px", background: C.bgCard, border: `1px solid ${C.border}`, borderLeft: `3px solid ${C.accent}`, borderRadius: 4, lineHeight: 1.35 }}>
+                <div style={{ fontSize: 8.5, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.accentText, marginBottom: 2 }}>Qué mirar</div>
+                {modoCalor === "demanda" && calor.insight.demanda && (
+                  <>El 20% de las celdas concentra el <b className="num">{pct(calor.insight.demanda.pctTopQuintil)}</b> del gasto en farmacia.
+                    La más alta, en {calor.insight.demanda.max.comuna}: <b className="num">{fmtMM(calor.insight.demanda.max.demanda)}/mes</b>.
+                    Las celdas más oscuras suelen ser estaciones y polos comerciales: compárala con "Vecinos o de paso".</>
+                )}
+                {modoCalor === "score" && (calor.insight.score ? (
+                  <><b className="num">{calor.insight.score.atractivas}</b> de {calor.insight.score.celdas} celdas son atractivas o mejores (score ≥ {calor.insight.score.desdeAtractivo}).
+                    La mejor, en {calor.insight.score.mejor.comuna}: score <b className="num">{calor.insight.score.mejor.score}</b>, venta estimada <b className="num">{fmtMM(calor.insight.score.mejor.venta)}/mes</b>.
+                    Su demanda es el gasto en farmacia a 1 km, con el de la gente de paso.</>
+                ) : <>Calculando…</>)}
+                {modoCalor === "paso" && calor.insight.paso && (
+                  <><b className="num">{calor.insight.paso.destino}</b> celdas atraen gasto de paso y concentran el <b className="num">{pct(calor.insight.paso.pctDemandaEnDestino)}</b> de la demanda.
+                    {calor.insight.paso.cruce && (
+                      <> Ahí la demanda promedio es <b className="num">{calor.insight.paso.cruce.veces.toLocaleString("es-CL", { maximumFractionDigits: 1 })}×</b> la de las celdas dormitorio,
+                        y el score promedia <b className="num">{Math.round(calor.insight.paso.cruce.scoreDestino)}</b> contra <b className="num">{Math.round(calor.insight.paso.cruce.scoreDormitorio)}</b>
+                        {calor.insight.paso.cruce.scoreDestino < calor.insight.paso.cruce.scoreDormitorio && calor.insight.paso.cruce.brecha
+                          ? <>. Lo que más baja a estos destinos es <b>{calor.insight.paso.cruce.brecha.nombre.toLowerCase()}</b> ({calor.insight.paso.cruce.brecha.puntos.toLocaleString("es-CL", { maximumFractionDigits: 1 })} pts){calor.insight.paso.cruce.brecha.nombre === "Competencia" ? ": donde pasa la gente, ya llegaron las farmacias." : "."}</>
+                          : "."}</>
+                    )}</>
+                )}
+              </div>
+            )}
+            <div style={{ fontSize: 9.5, color: C.text3, marginTop: 3, lineHeight: 1.3 }}>
+              Hexágonos H3 de ~175 m de lado{calor.modelo ? `, corte ${calor.modelo.fecha_corte}` : ""}. Sin celda = sin dato.
+            </div>
+          </div>
+        )}
 
         {manzanasOn && (
           <div style={{ marginLeft: 18, marginBottom: 6 }}>
@@ -783,6 +879,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
             </div>
           </div>
         )}
+        </>)}
       </div>
 
       {/* Count badge */}
@@ -790,157 +887,28 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
         position: "absolute", bottom: 14, left: 14, zIndex: 400,
         background: CTRL_BG, border: `1px solid ${C.border}`,
         borderRadius: 6, padding: "5px 12px", fontSize: 11, color: C.text2,
-        boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
+        boxShadow: "0 2px 8px rgba(0,0,0,0.08)", maxWidth: 420,
       }}>
-        {[
-          farmaciasOn && { n: farmacias.length, lbl: "farmacias" },
-          bencinerasOn && bencineras.datos && { n: bencinerasZona.length, lbl: "bencineras" },
-          convOn && conveniencia.datos && { n: convZona.length, lbl: "tiendas de conveniencia" },
-          ferrOn && ferreterias.datos && { n: ferrZona.length, lbl: "ferreterías" },
-          mascOn && mascotas.datos && { n: mascZona.length, lbl: "tiendas de mascotas" },
-          gymOn && gimnasios.datos && { n: gymZona.length, lbl: "gimnasios" },
-          superOn && supermercados.datos && { n: superZona.length, lbl: "supermercados" },
-          bancosOn && bancos.datos && { n: bancosZona.length, lbl: "sucursales bancarias" },
-        ].filter((x): x is { n: number; lbl: string } => !!x).map((x, i) => (
-          <span key={x.lbl}>
-            {i > 0 && " · "}
-            <span className="num" style={{ color: C.accentText, fontWeight: 700 }}>{x.n}</span> {x.lbl}
-          </span>
-        ))}
-        {!farmaciasOn && !bencinerasOn && !convOn && !ferrOn && !mascOn && !gymOn && !superOn && !bancosOn && <span>Sin capas de locales encendidas</span>}
+        {farmaciasOn
+          ? <span><span className="num" style={{ color: C.accentText, fontWeight: 700 }}>{farmacias.length}</span> farmacias</span>
+          : <span>Farmacias apagadas</span>}
+        {rubrosVisibles.filter((r) => estado[r.key].cargado).length > 0 && (
+          <div style={{ fontSize: 10, color: C.text3, marginTop: 2 }}>
+            Entorno:{" "}
+            {rubrosVisibles.filter((r) => estado[r.key].cargado).map((r, i) => (
+              <span key={r.key}>
+                {i > 0 && " · "}
+                <span className="num" style={{ fontWeight: 700, color: C.text2 }}>{zona[r.key].length}</span> {r.label.toLowerCase()}
+              </span>
+            ))}
+          </div>
+        )}
         {sinPunto > 0 && (
           <div style={{ fontSize: 9.5, color: C.text3, marginTop: 2 }}>
             <span className="num">{sinPunto}</span> sin punto confiable: se cuentan, no se dibujan
           </div>
         )}
       </div>
-
-      {/* Leyenda: una sección por capa de locales encendida */}
-      {(farmaciasOn || (bencinerasOn && bencinerasMapa.length > 0) || (convOn && marcasZona.length > 0)
-        || (ferrOn && marcasFerrZona.length > 0) || (mascOn && marcasMascZona.length > 0)
-        || (gymOn && marcasGymZona.length > 0)
-        || (superOn && marcasSuperZona.length > 0)
-        || (bancosOn && marcasBancoZona.length > 0)) && (
-      <div style={{
-        position: "absolute", bottom: 14, right: 14, zIndex: 400,
-        background: CTRL_BG, border: `1px solid ${C.border}`,
-        borderRadius: 8, padding: "10px 12px",
-        boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-      }}>
-        {bancosOn && marcasBancoZona.length > 0 && (
-          <div style={{ marginBottom: farmaciasOn || bencinerasOn || convOn || ferrOn || mascOn || gymOn || superOn ? 8 : 0 }}>
-            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.text3, marginBottom: 6 }}>Bancos</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              {marcasBancoZona.map((m) => (
-                <div key={m} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <svg width="10" height="10" viewBox="0 0 10 10" style={{ flexShrink: 0 }}><polygon points="0,2.5 10,2.5 10,7.5 0,7.5" fill={COLORES_BANCO[m]} /></svg>
-                  <span style={{ fontSize: 10, color: C.text2 }}>{m}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {superOn && marcasSuperZona.length > 0 && (
-          <div style={{ marginBottom: farmaciasOn || bencinerasOn || convOn || ferrOn || mascOn || gymOn ? 8 : 0 }}>
-            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.text3, marginBottom: 6 }}>Supermercados</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              {marcasSuperZona.map((m) => (
-                <div key={m} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <svg width="10" height="10" viewBox="0 0 10 10" style={{ flexShrink: 0 }}><polygon points="2.5,0.7 7.5,0.7 10,5 7.5,9.3 2.5,9.3 0,5" fill={COLORES_SUPERMERCADO[m]} /></svg>
-                  <span style={{ fontSize: 10, color: C.text2 }}>{m}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {bencinerasOn && (banderasZona.length > 0 || hayOtraBandera) && (
-          <div style={{ marginBottom: 8 }}>
-            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.text3, marginBottom: 6 }}>Bencineras</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              {[...banderasZona, ...(hayOtraBandera ? ["Otras banderas"] : [])].map((b) => (
-                <div key={b} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span style={{ width: 9, height: 9, background: colorBandera(b), flexShrink: 0 }} />
-                  <span style={{ fontSize: 10, color: C.text2 }}>{b}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {convOn && marcasZona.length > 0 && (
-          <div style={{ marginBottom: farmaciasOn || (ferrOn && marcasFerrZona.length > 0) || (mascOn && marcasMascZona.length > 0) ? 8 : 0 }}>
-            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.text3, marginBottom: 6 }}>Conveniencia</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              {marcasZona.map((m) => (
-                <div key={m} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span style={{ width: 8, height: 8, background: COLORES_CONVENIENCIA[m], transform: "rotate(45deg)", flexShrink: 0 }} />
-                  <span style={{ fontSize: 10, color: C.text2 }}>{m}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {ferrOn && marcasFerrZona.length > 0 && (
-          <div style={{ marginBottom: farmaciasOn || (mascOn && marcasMascZona.length > 0) ? 8 : 0 }}>
-            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.text3, marginBottom: 6 }}>Ferreterías</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              {marcasFerrZona.map((m) => (
-                <div key={m} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <svg width="10" height="9" viewBox="0 0 10 9" style={{ flexShrink: 0 }}><polygon points="5,0 10,9 0,9" fill={COLORES_FERRETERIA[m]} /></svg>
-                  <span style={{ fontSize: 10, color: C.text2 }}>{m}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {mascOn && marcasMascZona.length > 0 && (
-          <div style={{ marginBottom: farmaciasOn || (gymOn && marcasGymZona.length > 0) ? 8 : 0 }}>
-            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.text3, marginBottom: 6 }}>Mascotas</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              {marcasMascZona.map((m) => (
-                <div key={m} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <svg width="10" height="10" viewBox="0 0 10 10" style={{ flexShrink: 0 }}><polygon points="5,0 10,3.8 8.1,10 1.9,10 0,3.8" fill={COLORES_MASCOTAS[m]} /></svg>
-                  <span style={{ fontSize: 10, color: C.text2 }}>{m}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {gymOn && marcasGymZona.length > 0 && (
-          <div style={{ marginBottom: farmaciasOn ? 8 : 0 }}>
-            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.text3, marginBottom: 6 }}>Gimnasios</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              {marcasGymZona.map((m) => (
-                <div key={m} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <svg width="10" height="10" viewBox="0 0 10 10" style={{ flexShrink: 0 }}><polygon points="5.0,0.3 6.2,3.6 9.8,3.8 7.0,5.9 7.9,9.3 5.0,7.4 2.1,9.3 3.0,5.9 0.2,3.8 3.8,3.6" fill={COLORES_GIMNASIO[m]} /></svg>
-                  <span style={{ fontSize: 10, color: C.text2 }}>{m}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {farmaciasOn && (<>
-        <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: C.text3, marginBottom: 6 }}>Cadenas</div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          {LEGEND_CADENAS.map((c) => {
-            const logo = LOGO_CADENA[c];
-            const col = COLORES_CADENA[c];
-            return (
-              <div key={c} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                {logo ? (
-                  <span style={{ width: 16, height: 16, borderRadius: "50%", background: "#fff", border: `1.5px solid ${col}`, display: "inline-flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0 }}>
-                    <img src={logo} alt="" style={{ width: "100%", height: "100%", objectFit: "contain", padding: 1 }} />
-                  </span>
-                ) : (
-                  <span style={{ width: 10, height: 10, borderRadius: "50%", background: col, flexShrink: 0 }} />
-                )}
-                <span style={{ fontSize: 10, color: C.text2 }}>{c}</span>
-              </div>
-            );
-          })}
-        </div>
-        </>)}
-      </div>
-      )}
     </div>
   );
 }

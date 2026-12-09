@@ -30,9 +30,14 @@ export const PESOS_DEFAULT: PesosScoring = {
   canibalizacion: 0.25,
 };
 
-// Hogares a 1 km que saturan el componente de demanda (≈ p90 de los entornos
-// urbanos densos de Santiago según nse_uv.geojson).
-export const HOGARES_SATURACION = 15000;
+// Gasto mensual en farmacia a 1 km que satura el componente de demanda.
+// Hasta 2026-12 la demanda eran hogares a 1 km, saturando en 15.000: no veía
+// el flujo, y las celdas destino (metro, comercio) puntuaban menos que las
+// dormitorio teniendo 3,4 veces su demanda. El tope se eligió para que sature
+// la misma parte de las celdas del Gran Santiago que antes (43%, medido
+// 2026-12 en el maestro con el SII 2025: el cuantil da 694 M$), así las bandas
+// 35 / 55 / 75 conservan su sentido y lo que cambia es el orden entre celdas.
+export const DEMANDA_SATURACION_MES = 700_000_000;
 
 // ── Resultado ────────────────────────────────────────────────────────────────
 
@@ -49,21 +54,37 @@ export interface ScoreSitio {
   componentes: ComponenteScore[];
 }
 
+// Cortes de la clasificación, de menor a mayor (los usa también la leyenda
+// del mapa de calor, para que las dos lean igual).
+export const CLASES_SCORE: { desde: number; clasificacion: ScoreSitio["clasificacion"] }[] = [
+  { desde: 0, clasificacion: "Descartable" },
+  { desde: 35, clasificacion: "Evaluar con cautela" },
+  { desde: 55, clasificacion: "Atractivo" },
+  { desde: 75, clasificacion: "Alto potencial" },
+];
+
 function clasificar(score: number): ScoreSitio["clasificacion"] {
-  if (score >= 75) return "Alto potencial";
-  if (score >= 55) return "Atractivo";
-  if (score >= 35) return "Evaluar con cautela";
-  return "Descartable";
+  let c = CLASES_SCORE[0].clasificacion;
+  for (const k of CLASES_SCORE) if (score >= k.desde) c = k.clasificacion;
+  return c;
 }
+
+const millones = (clp: number) =>
+  `$${Math.round(clp / 1e6).toLocaleString("es-CL")} M`;
 
 // ── Cálculo ──────────────────────────────────────────────────────────────────
 
+/**
+ * `demanda1kmMes`: gasto mensual en farmacia de los hexágonos a 1 km
+ * (`ventasHuff.demandaEnRadio`), con el de la gente de paso incluido.
+ */
 export function calcularScore(
   rasgos: RasgosSitio,
+  demanda1kmMes: number,
   canibalizacion: CanibalizacionScore | null,
   pesos: PesosScoring = PESOS_DEFAULT,
 ): ScoreSitio {
-  const demanda = Math.min(rasgos.hogares1km / HOGARES_SATURACION, 1);
+  const demanda = Math.min(demanda1kmMes / DEMANDA_SATURACION_MES, 1);
 
   // NSE como poder de compra relativo del entorno (alto=1, medio=0.6, bajo=0.3
   // — escala propia del score).
@@ -83,7 +104,7 @@ export function calcularScore(
       nombre: "Demanda",
       valor: demanda,
       peso: pesos.demanda,
-      detalle: `${rasgos.hogares1km.toLocaleString("es-CL")} hogares a 1 km (satura en ${HOGARES_SATURACION.toLocaleString("es-CL")})`,
+      detalle: `${millones(demanda1kmMes)} al mes de gasto en farmacia a 1 km, con el de paso (satura en ${millones(DEMANDA_SATURACION_MES)}) · ${rasgos.hogares1km.toLocaleString("es-CL")} hogares`,
     },
     {
       nombre: "Calidad NSE",

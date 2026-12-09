@@ -4,6 +4,7 @@
     { "src": "/", "dest": "/web/index.html" },
     { "src": "/sig/?", "dest": "/web/sig.html" },
     { "src": "/comparador/?", "dest": "/web/comparador.html" },
+    { "src": "/noticias/?", "dest": "/web/noticias.html" },
     { "src": "/comparador-demo/?", "dest": "/comparador-demo/index.html" },
     { "src": "/dashboard/?", "dest": "/index.html" },
     { "handle": "filesystem" }

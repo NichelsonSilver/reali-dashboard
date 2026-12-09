@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, Circle, CircleMarker, Tooltip } from "react-leaflet";
 import { Farmacia } from "../types";
-import { COLORES_CADENA, COLOR_NSE, TILES } from "../constants";
+import { CADENA_CLIENTE, COLORES_CADENA, COLOR_NSE, TILES } from "../constants";
 import { conCoordConfiable } from "../utils/coordenadas";
 import { geocodificar, ResultadoGeocode } from "../utils/geocodificar";
 import {
@@ -17,16 +17,16 @@ import {
   RasgosSitio, TiendaConVenta, PrediccionVenta, rasgosDesdeVector,
   ventasEstimadasCadena, seleccionarAnalogos, predecirVenta,
 } from "../utils/analogos";
-import { ResultadoApertura, simularApertura, ventasBase } from "../utils/ventasHuff";
+import { ResultadoApertura, conLambda, demandaEnRadio, lambdasDisponibles, simularApertura, ventasBase } from "../utils/ventasHuff";
 import { useModeloVentas } from "../hooks/useModeloVentas";
 import { ScoreSitio, calcularScore } from "../utils/scoring";
 import { useCapaNSE, useManzanasRM, Manzanas } from "../hooks/useGeoCapas";
 
-const CADENA_CLIENTE = "Cruz Verde" as const;
 
 // Venta estimada de cada farmacia y pool de análogos — costosos, se cachean por sesión.
-let baseCache: Map<string, number> | null = null;
-let poolCache: TiendaConVenta[] | null = null;
+// una por λ: cambiar la lealtad a la marca cambia la venta de cada vecina
+const baseCache = new Map<number, Map<string, number>>();
+const poolCache = new Map<number, TiendaConVenta[]>();
 
 interface Evaluacion {
   sitio: ResultadoGeocode;
@@ -108,10 +108,56 @@ function BarraMixNSE({ mix }: { mix: Record<GrupoNSE, number> }) {
   );
 }
 
+/** Cómo se nombra un local en el dosier: la marca y su dirección. El `nombre`
+ *  de MINSAL viene como lo inscribió cada local ("Cruz Verde", "CRUZ VERDE",
+ *  "Farmacia Cruz Verde 412"); un independiente sí se reconoce por su nombre. */
+function etiquetaLocal(f: Farmacia): string {
+  const marca = f.cadena === "Independiente" || f.cadena === "Otra" ? f.nombre : f.cadena;
+  const dir = f.direccion.replace(/[,\s]+$/, "");
+  return dir ? `${marca} · ${dir}` : marca;
+}
+
+/** "?" con una explicación al pasar el mouse o tocarlo. No se imprime. */
+function Ayuda({ children, ancho = 300 }: { children: React.ReactNode; ancho?: number }) {
+  const [abierta, setAbierta] = useState(false);
+  return (
+    <span
+      className="no-print"
+      onMouseEnter={() => setAbierta(true)}
+      onMouseLeave={() => setAbierta(false)}
+      onClick={() => setAbierta((a) => !a)}
+      style={{ position: "relative", display: "inline-flex", verticalAlign: "middle", marginLeft: 5 }}
+    >
+      <span aria-label="Qué significa" style={{ width: 15, height: 15, borderRadius: "50%", border: "1px solid #8A92A3", color: "#5D6880", fontSize: 10, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "help", background: "#fff", textTransform: "none", letterSpacing: 0 }}>?</span>
+      {abierta && (
+        <span style={{ position: "absolute", top: 20, left: -10, zIndex: 50, width: ancho, background: "#0B1A2E", color: "#F4F1EA", fontSize: 11.5, fontWeight: 400, lineHeight: 1.5, padding: "10px 12px", borderRadius: 8, boxShadow: "0 6px 20px rgba(0,0,0,0.25)", textTransform: "none", letterSpacing: 0, textAlign: "left" }}>
+          {children}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Hogares a 1 km para mostrar: el censo por manzana (RM) si existe, que es lo
+ *  que trae la tabla de radios; si no, el RSH de las unidades vecinales. */
+function hogaresKm(ev: Evaluacion): { n: number; censo: boolean } {
+  const censo = ev.vector.radios.find((r) => r.radioM === 1000)?.hogares;
+  return censo != null ? { n: censo, censo: true } : { n: ev.rasgos.hogares1km, censo: false };
+}
+
 const celda: React.CSSProperties = { padding: "5px 8px", fontSize: 11.5, borderBottom: "1px solid #E3DFD3", color: "#3E4A61" };
 const cabecera: React.CSSProperties = { ...celda, fontWeight: 700, color: "#0B1A2E", background: "#F4F1EA", textAlign: "left" };
 
 // ── Página ───────────────────────────────────────────────────────────────────
+
+// Sitios de un clic para el demo, dentro de la muestra pública (Providencia y
+// Ñuñoa): fuera de ella la venta estimada queda "s/d". Con el punto fijo, el
+// ejemplo no depende de que Nominatim responda durante una presentación.
+const SITIOS_EJEMPLO: ResultadoGeocode[] = [
+  { lat: -33.4263, lon: -70.6135, displayName: "Metro Pedro de Valdivia, Providencia" },
+  { lat: -33.4295, lon: -70.6200, displayName: "Metro Manuel Montt, Providencia" },
+  { lat: -33.4539, lon: -70.6054, displayName: "Av. Irarrázaval 2400, Ñuñoa" },
+];
 
 export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[] }) {
   // El motor mide distancias: un local con coord_dudosa inventaría competencia.
@@ -126,6 +172,9 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
   const { data: capaNSE } = useCapaNSE(true);
   const { data: manzanas } = useManzanasRM(true);
   const { data: insumosVentas } = useModeloVentas();
+  // λ elegido en el dosier; null = el del corte (lambda_marca del modelo)
+  const [lambda, setLambda] = useState<number | null>(null);
+  const lambdaActivo = lambda ?? insumosVentas?.modelo.lambda_marca ?? 1;
   const fotoMapillary = useFotoMapillary(evaluacion ? evaluacion.vector.centro : null);
   const inputFoto = useRef<HTMLInputElement>(null);
 
@@ -151,7 +200,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
     }
   }
 
-  function evaluar(sitio: ResultadoGeocode) {
+  function evaluar(sitio: ResultadoGeocode, lam: number = lambdaActivo) {
     if (!capaNSE) {
       setEstado("error");
       setMensaje("La capa NSE aún se está cargando; reintenta en unos segundos.");
@@ -168,18 +217,23 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
         const rasgos = rasgosDesdeVector(vector, CADENA_CLIENTE);
         let prediccion = null;
         let apertura: ResultadoApertura | null = null;
+        let demanda1km = 0;
         if (insumosVentas) {
-          const { modelo, zonas, rural } = insumosVentas;
-          if (!baseCache) baseCache = ventasBase(farmacias, zonas, rural, modelo);
-          if (!poolCache) poolCache = ventasEstimadasCadena(farmacias, capaNSE, baseCache, CADENA_CLIENTE);
-          const r = simularApertura(centro, CADENA_CLIENTE, farmacias, zonas, rural, modelo, baseCache);
+          const { zonas, rural } = insumosVentas;
+          const modelo = conLambda(insumosVentas.modelo, lam);
+          if (!baseCache.has(lam)) baseCache.set(lam, ventasBase(farmacias, zonas, rural, modelo));
+          const base = baseCache.get(lam)!;
+          if (!poolCache.has(lam)) poolCache.set(lam, ventasEstimadasCadena(farmacias, capaNSE, base, CADENA_CLIENTE));
+          const pool = poolCache.get(lam)!;
+          const r = simularApertura(centro, CADENA_CLIENTE, farmacias, zonas, rural, modelo, base);
+          demanda1km = demandaEnRadio(zonas, 1000)(centro);
           // fuera de la cobertura de la demanda (la demo trae dos comunas) no hay cifra
           apertura = r.ventaEstimadaMes > 0 ? r : null;
           // sin demanda en la zona, los análogos más "parecidos" son de otra
           // comuna y su venta no dice nada del sitio: tampoco hay referencia
-          if (apertura) prediccion = predecirVenta(seleccionarAnalogos(rasgos, poolCache, 5));
+          if (apertura) prediccion = predecirVenta(seleccionarAnalogos(rasgos, pool, 5));
         }
-        const score = apertura ? calcularScore(rasgos, apertura) : null;
+        const score = apertura ? calcularScore(rasgos, demanda1km, apertura) : null;
         setEvaluacion({ sitio, vector, rasgos, prediccion, apertura, score });
         setEstado("listo");
       } catch (e) {
@@ -285,22 +339,61 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
               <div style={{ fontSize: 34, fontWeight: 800, color: !ev.score ? "#8A92A3" : ev.score.score >= 55 ? "#2D8A6B" : ev.score.score >= 35 ? "#D4A017" : "#C13B3B", lineHeight: 1 }}>
                 {ev.score ? ev.score.score : "s/d"}
               </div>
-              <div style={{ fontSize: 10, color: "#5D6880", marginTop: 2 }}>SCORE / 100</div>
+              <div style={{ fontSize: 10, color: "#5D6880", marginTop: 2, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                SCORE / 100
+                {ev.score && (
+                  <Ayuda ancho={260}>
+                    Nota de 0 a 100 que resume el sitio. Combina{" "}
+                    {ev.score.componentes.map((c, i) => (
+                      <span key={c.nombre}>{i > 0 && (i === ev.score!.componentes.length - 1 ? " y " : ", ")}{c.nombre.toLowerCase()} ({fmtPct(c.peso)})</span>
+                    ))}. El detalle está al final del dosier.
+                  </Ayuda>
+                )}
+              </div>
               <div style={{ fontSize: 11, fontWeight: 700, color: "#0B1A2E", marginTop: 4 }}>{ev.score ? ev.score.clasificacion : "Sin datos"}</div>
             </div>
           </div>
 
-          {/* Resumen ejecutivo */}
+          {/* Resumen ejecutivo: cada tarjeta dice qué mide, para quien no conoce el modelo */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, marginTop: 16 }}>
             {[
-              { k: "Venta mensual estimada", v: ev.apertura ? fmtCLP(ev.apertura.ventaEstimadaMes) : "s/d" },
-              { k: "Hogares a 1 km", v: ev.rasgos.hogares1km.toLocaleString("es-CL") },
-              { k: "Competencia a 500 m", v: `${ev.rasgos.competidores500} locales` },
-              { k: "Desde la red propia", v: ev.apertura ? fmtPct(ev.apertura.pctDesdePropias) : "s/d" },
+              {
+                k: "Venta mensual estimada",
+                v: ev.apertura ? fmtCLP(ev.apertura.ventaEstimadaMes) : "s/d",
+                sub: `Total del local nuevo, en pesos al mes: lo que vendería una ${CADENA_CLIENTE} en este punto.`,
+                ayuda: ev.apertura && (
+                  <>Es la venta <b>total</b> del local, no la del radio de 1 km: sus clientes vienen de todo su alrededor (hasta {(ev.apertura.modelo.radio_m / 1000).toLocaleString("es-CL")} km), y cada hogar reparte su gasto en farmacia entre las farmacias cercanas, más a la más próxima y a la cadena más fuerte. Es una <b>estimación</b> del modelo, no una venta reportada.</>
+                ),
+              },
+              {
+                k: "Hogares a 1 km",
+                v: hogaresKm(ev).n.toLocaleString("es-CL"),
+                sub: "Viven a menos de 1 km, unas 10 cuadras: el mercado a pie.",
+                ayuda: hogaresKm(ev).censo
+                  ? <>Hogares del Censo 2024 en las manzanas a menos de 1 km del sitio (la misma cifra que la tabla de abajo).</>
+                  : <>Fuera de la Región Metropolitana no hay hogares por manzana: es la cifra del Registro Social de Hogares de las unidades vecinales del radio. Los hogares de ingreso alto se inscriben menos, así que en barrios acomodados el número real es mayor.</>,
+              },
+              {
+                k: "Competencia a 500 m",
+                v: `${ev.rasgos.competidores500} locales`,
+                sub: `Farmacias de otras marcas a menos de 500 m (unas 5 cuadras), sin contar ${CADENA_CLIENTE}.`,
+                ayuda: <>Incluye cadenas, independientes y perfumerías con farmacia. Las {CADENA_CLIENTE} cercanas no son competencia sino canibalización (tarjeta siguiente). La tabla de abajo trae el detalle a 300 m, 500 m y 1 km.</>,
+              },
+              {
+                k: "Canibalización",
+                v: ev.apertura ? fmtCLP(ev.apertura.origen.propia) : "s/d",
+                sub: ev.apertura
+                  ? `${fmtPct(ev.apertura.pctDesdePropias)} de la venta del sitio se le quita a ${CADENA_CLIENTE} existentes.`
+                  : "Venta que el sitio le quitaría a la red propia.",
+                ayuda: <>La demanda de la zona no crece porque se abra un local: lo que vende el sitio lo pierden sus vecinas. Esta es la parte que sale de tiendas {CADENA_CLIENTE}; el resto se le quita a la competencia. El detalle, tienda por tienda, está en "De dónde sale la venta del sitio".</>,
+              },
             ].map((c) => (
               <div key={c.k} style={{ background: "#F4F1EA", border: "1px solid #E3DFD3", borderRadius: 8, padding: "10px 12px" }}>
                 <div style={{ fontSize: 15, fontWeight: 800, color: "#0B1A2E" }}>{c.v}</div>
-                <div style={{ fontSize: 9.5, color: "#5D6880", marginTop: 2, textTransform: "uppercase", letterSpacing: "0.04em" }}>{c.k}</div>
+                <div style={{ fontSize: 9.5, color: "#5D6880", marginTop: 2, textTransform: "uppercase", letterSpacing: "0.04em", display: "flex", alignItems: "center" }}>
+                  {c.k}{c.ayuda && <Ayuda>{c.ayuda}</Ayuda>}
+                </div>
+                <div style={{ fontSize: 10, color: "#5D6880", marginTop: 5, lineHeight: 1.4 }}>{c.sub}</div>
               </div>
             ))}
           </div>
@@ -329,7 +422,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
                       radius={6}
                       pathOptions={{ color: "#fff", weight: 1.5, fillColor: COLORES_CADENA[c.farmacia.cadena], fillOpacity: 0.95 }}
                     >
-                      <Tooltip>{c.farmacia.nombre} · {Math.round(c.distanciaM)} m</Tooltip>
+                      <Tooltip>{etiquetaLocal(c.farmacia)} · {Math.round(c.distanciaM)} m</Tooltip>
                     </CircleMarker>
                   ))}
                   <CircleMarker
@@ -354,8 +447,8 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
                     style={{ height: 144, borderRadius: 8, border: "1.5px dashed #CBC5B5", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#8A92A3", fontSize: 11.5, textAlign: "center", padding: 10 }}
                   >
                     {import.meta.env.VITE_MAPILLARY_TOKEN
-                      ? "Sin imagen Mapillary en este punto — clic para subir foto de fachada"
-                      : "Clic para subir foto de fachada (o define VITE_MAPILLARY_TOKEN para foto automática)"}
+                      ? "Sin foto de calle en este punto — clic para subir una foto de la fachada"
+                      : "Clic para subir una foto de la fachada"}
                   </div>
                 )}
                 <input ref={inputFoto} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => e.target.files?.[0] && subirFoto(e.target.files[0])} />
@@ -394,7 +487,13 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
           {/* NSE */}
           <Seccion titulo="Perfil socioeconómico (radio 1 km)">
             <div style={{ fontSize: 11.5, color: "#3E4A61", marginBottom: 8 }}>
-              NSE estimado de la unidad vecinal del sitio: <strong>{ev.vector.nseSitio ?? "s/d"}</strong> · {ev.rasgos.hogares1km.toLocaleString("es-CL")} hogares del Registro Social de Hogares en el radio (orden por tramo RSH, calibrado al GSE AIM 2023 de cada comuna)
+              El barrio del sitio es <strong>{ev.vector.nseSitio ?? "s/d"}</strong>
+              <Ayuda ancho={340}>
+                <b>Nivel socioeconómico (NSE)</b> según la clasificación de AIM Chile, de mayor a menor ingreso:
+                <br /><b>AB</b> alto · <b>C1a</b> y <b>C1b</b> medio-alto · <b>C2</b> medio · <b>C3</b> medio-bajo · <b>D</b> bajo · <b>E</b> vulnerable.
+                <br /><br />La barra muestra qué parte de los hogares a 1 km es de cada grupo. Es una <b>estimación</b>: cada unidad vecinal toma un grupo según el tramo del Registro Social de Hogares de sus vecinos, ajustado para que cada comuna sume lo que publica AIM (GSE 2023). Un grupo alto suele gastar más en farmacia.
+              </Ayuda>
+              {" "}y en el radio de 1 km se mezclan estos grupos ({hogaresKm(ev).n.toLocaleString("es-CL")} hogares):
             </div>
             <BarraMixNSE mix={ev.vector.mixNSE} />
           </Seccion>
@@ -414,7 +513,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
                 <tbody>
                   {ev.prediccion.analogos.map((a) => (
                     <tr key={a.tienda.farmacia.id}>
-                      <td style={celda}>{a.tienda.farmacia.nombre}</td>
+                      <td style={celda}>{etiquetaLocal(a.tienda.farmacia)}</td>
                       <td style={celda}>{a.tienda.farmacia.comuna}</td>
                       <td style={celda}>{fmtPct(a.similitud)}</td>
                       <td style={celda}>{fmtCLP(a.tienda.ventaMensualCLP)}{a.tienda.origenVenta === "estimada" ? " *" : ""}</td>
@@ -445,6 +544,23 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
                   {fmtCLP(ev.apertura.origen.otrasCadenas)} de otras cadenas y {fmtCLP(ev.apertura.origen.independientes)} de independientes.
                   La demanda de la zona no crece con la apertura: el sitio se lleva lo que pierden sus vecinas.
                 </div>
+                {lambdasDisponibles(insumosVentas!.modelo).length > 1 && (
+                  <div className="no-print" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: "#5D6880", marginBottom: 8, flexWrap: "wrap" }}>
+                    <span>Lealtad a la marca (λ):</span>
+                    {lambdasDisponibles(insumosVentas!.modelo).map((l) => (
+                      <button key={l} type="button"
+                        onClick={() => { setLambda(l); evaluar(ev.sitio, l); }}
+                        style={{ padding: "2px 8px", borderRadius: 4, border: "1px solid #C9CFDA", cursor: "pointer",
+                          background: l === ev.apertura!.modelo.lambda_marca ? "#0B1A2E" : "white",
+                          color: l === ev.apertura!.modelo.lambda_marca ? "white" : "#3E4A61" }}>
+                        {l.toLocaleString("es-CL")}{l === insumosVentas!.modelo.lambda_marca ? " (corte)" : ""}
+                      </button>
+                    ))}
+                    <Ayuda>
+                      Cuánto se queda el cliente con su marca. Con <b>1</b> el modelo no ve marcas: una {CADENA_CLIENTE} nueva le quita a cada vecina en proporción a su cercanía, sea de la cadena que sea. Con un λ <b>menor</b>, quien ya compra en {CADENA_CLIENTE} se cambia a la nueva {CADENA_CLIENTE} antes que quien compra en otra cadena: sube la canibalización propia. Es un supuesto, todavía sin calibrar con ventas por local; cada valor tiene su atractivo recalibrado contra el SII.
+                    </Ayuda>
+                  </div>
+                )}
                 {ev.apertura.propias.length > 0 ? (
                   <table style={{ width: "100%", borderCollapse: "collapse" }}>
                     <thead>
@@ -459,7 +575,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
                     <tbody>
                       {ev.apertura.propias.slice(0, 6).map((t) => (
                         <tr key={t.farmacia.id}>
-                          <td style={celda}>{t.farmacia.nombre} · {t.farmacia.direccion.replace(/[,\s]+$/, "")}</td>
+                          <td style={celda}>{etiquetaLocal(t.farmacia)}</td>
                           <td style={celda}>{t.distanciaM.toLocaleString("es-CL")} m</td>
                           <td style={celda}>{fmtCLP(t.ventaAntes)}</td>
                           <td style={celda}>{fmtCLP(t.ventaDespues)}</td>
@@ -472,7 +588,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
                   <p style={{ fontSize: 11.5, color: "#5D6880" }}>Ninguna tienda {CADENA_CLIENTE} pierde venta con este sitio — canibalización nula.</p>
                 )}
                 <p style={{ fontSize: 10, color: "#8A92A3", marginTop: 6 }}>
-                  * Venta estimada, no reportada por la cadena: demanda de farmacia por hexágono (Censo 2024 × gasto de la IX EPF por grupo socioeconómico, más flujo DTPM en el Gran Santiago), repartida entre las farmacias por distancia (β = {ev.apertura.modelo.beta}, radio {ev.apertura.modelo.radio_m / 1000} km) y atractivo de cada cadena calibrado con las ventas del rubro en el SII. Corte {ev.apertura.modelo.fecha_corte}.
+                  * Venta estimada, no reportada por la cadena: demanda de farmacia por hexágono (Censo 2024 × gasto de la IX EPF por grupo socioeconómico, más flujo DTPM en el Gran Santiago), repartida entre las farmacias por distancia (β = {ev.apertura.modelo.beta}, radio {ev.apertura.modelo.radio_m / 1000} km) y atractivo de cada cadena calibrado con las ventas del rubro en el SII. El cliente elige primero la marca y después el local, con lealtad a la marca λ = {(ev.apertura.modelo.lambda_marca ?? 1).toLocaleString("es-CL")} (supuesto, sin calibrar con ventas por local). Corte {ev.apertura.modelo.fecha_corte}.
                 </p>
               </>
             ) : (
@@ -526,6 +642,20 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
         <div className="no-print" style={{ maxWidth: 820, margin: "60px auto", textAlign: "center", color: "#8A92A3", padding: "0 16px" }}>
           <div style={{ fontSize: 40, marginBottom: 10 }}>📍</div>
           <p style={{ fontSize: 13.5 }}>Ingresa la dirección de un local candidato y genera su dosier territorial:<br />competencia, perfil NSE, venta estimada, canibalización, análogos y score.</p>
+          <div style={{ marginTop: 22, fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#5A6478" }}>
+            O prueba con un sitio de la muestra
+          </div>
+          <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginTop: 10 }}>
+            {SITIOS_EJEMPLO.map((s) => (
+              <button
+                key={s.displayName}
+                onClick={() => { setDireccion(s.displayName); evaluar(s); }}
+                style={{ padding: "8px 14px", borderRadius: 999, border: "1px solid #CBC5B5", background: "#fff", color: "#0B1A2E", fontSize: 12.5, cursor: "pointer" }}
+              >
+                {s.displayName}
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>

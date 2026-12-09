@@ -89,6 +89,13 @@ export default function PageCadenas() {
     return out;
   }, [movimientos, anio]);
 
+  // Una zona sin aperturas en el año no aporta filas vacías (la muestra pública
+  // es solo RM). Si ninguna tiene, se muestran todas: la tabla vacía dice "nada".
+  const zonasConDatos = useMemo(() => {
+    const con = ZONAS.filter((z) => Object.values(porZona[z]).some((xs) => xs.length > 0));
+    return con.length ? con : [...ZONAS];
+  }, [porZona]);
+
   const totales = CADENAS.map((c) => ({
     cadena: c,
     total: ZONAS.reduce((s, z) => s + (porZona[z][c]?.length ?? 0), 0),
@@ -150,7 +157,7 @@ export default function PageCadenas() {
             </tr>
           </thead>
           <tbody>
-            {ZONAS.map((zona) => {
+            {zonasConDatos.map((zona) => {
               const maxRows = Math.max(...CADENAS.map((c) => porZona[zona][c]?.length ?? 0), 1);
               return Array.from({ length: maxRows }).map((_, ri) => (
                 <tr key={`${zona}-${ri}`} style={{ background: ri % 2 === 0 ? C.bgCard : C.bg }}>

@@ -42,16 +42,7 @@ export const FORMATOS: { valor: FormatoLocal; label: string }[] = [
   { valor: "perfumeria", label: "Perfumería" },
 ];
 
-// Logos en public/logos/ (undefined → se renderiza círculo de color de fallback)
-export const LOGO_CADENA: Partial<Record<CadenaFarmaceutica, string>> = {
-  "Cruz Verde": "/logos/CruzVerde.png",
-  "Salcobrand": "/logos/Salcobrand.png",
-  "Ahumada":    "/logos/Ahumada.png",
-  "Dr. Simi":   "/logos/DrSimi.png",
-  "Maicao":     "/logos/Maicao.png",
-  "Knop":       "/logos/Knop.png",
-  "Redfarma":   "/logos/Redfarma.png",
-};
+// Los logos de marca viven en src/utils/marcasMapa.ts (public/logos/marcas/).
 
 export const COLORES_CADENA: Record<CadenaFarmaceutica, string> = {
   "Cruz Verde": "#00A651",
@@ -238,3 +229,7 @@ export type TileKey = keyof typeof TILES;
 export const EMAIL_REPORTES = "soporte@realidata.cl";
 
 export const MESES_CORTO = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
+
+// Cadena del cliente: la que se evalúa en Evaluar Sitio y en el score por
+// hexágono del Mapa (competencia = las otras; canibalización = la propia).
+export const CADENA_CLIENTE = "Cruz Verde" as const;

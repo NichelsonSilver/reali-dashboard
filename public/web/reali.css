@@ -64,6 +64,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(11,26,46,0.8
 
 /* SERVICIOS */
 .services-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:56px}
+.services-grid.dos{grid-template-columns:repeat(2,1fr)}
 .service-card{background:var(--graphite);border:1px solid rgba(255,255,255,0.06);border-radius:var(--radius-lg);padding:32px;position:relative;overflow:hidden;transition:border-color 250ms ease,transform 250ms ease}
 .service-card:hover{border-color:rgba(245,165,36,0.25);transform:translateY(-3px)}
 .service-card.featured{border-color:rgba(245,165,36,0.15);background:linear-gradient(145deg,var(--graphite-2),var(--graphite))}
@@ -214,7 +215,7 @@ footer{background:var(--graphite);border-top:1px solid rgba(255,255,255,0.06);pa
   .hero-stats{grid-template-columns:1fr 1fr}
   .hero-tagline-center{padding:0 24px 32px}
   .section{padding:72px 24px}
-  .services-grid{grid-template-columns:1fr}
+  .services-grid,.services-grid.dos{grid-template-columns:1fr}
   .process-steps{grid-template-columns:1fr 1fr;gap:24px}
   .process-steps::before{display:none}
   .cases-grid{grid-template-columns:1fr}

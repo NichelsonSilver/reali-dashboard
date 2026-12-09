@@ -91,6 +91,28 @@ def verificar(mov):
     return problemas
 
 
+def sin_fuera_de_conteo(mov, entradas):
+    """Quita los movimientos de ids que el último maestro saca del conteo.
+
+    Una inscripción repetida en MINSAL (estado `duplicado`) se detectó como
+    apertura el mes en que apareció, y no lo era: el local ya estaba. El
+    maestro más reciente es el que sabe cuáles son (depurar_duplicados).
+    """
+    maestros = sorted(entradas.glob("MAESTRO_FARMACIAS_*.xlsx"))
+    maestros = [m for m in maestros if m.stem.removeprefix("MAESTRO_FARMACIAS_")[:4].isdigit()]
+    if not maestros:
+        return mov
+    m = pd.read_excel(maestros[-1], dtype={"id": str})
+    if "estado" not in m.columns:
+        return mov
+    fuera = set(m.loc[m["estado"].isin(["duplicado", "reemplazada"]), "id"])
+    quitar = mov["id"].astype(str).isin(fuera)
+    if quitar.any():
+        print(f"  → {int(quitar.sum())} movimientos de ids fuera del conteo en {maestros[-1].name} "
+              f"(duplicados o reemplazados): {mov.loc[quitar, 'movimiento'].value_counts().to_dict()}")
+    return mov[~quitar]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -100,6 +122,7 @@ def main():
     args = ap.parse_args()
 
     mov, archivos = cargar(args.entradas)
+    mov = sin_fuera_de_conteo(mov, args.entradas)
     problemas = verificar(mov)
     if problemas:
         for p in problemas:

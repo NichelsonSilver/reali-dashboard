@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Noticias — Lecturas del mercado farmacéutico | REALI</title>
+<meta name="description" content="Lecturas semanales del mercado farmacéutico y del retail en Chile: aperturas, cierres y densidad de farmacias desde el registro MINSAL, cruzadas con las noticias de la semana.">
+<link rel="canonical" href="https://www.realidata.cl/noticias">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.realidata.cl/noticias">
+<meta property="og:site_name" content="REALI">
+<meta property="og:locale" content="es_CL">
+<meta property="og:title" content="Noticias — Lecturas del mercado farmacéutico | REALI">
+<meta property="og:description" content="Lo que publicamos en LinkedIn: datos propios del mapa de REALI cruzados con las noticias de la semana.">
+<meta property="og:image" content="https://www.realidata.cl/web/assets/brand-full.png">
+<link rel="icon" type="image/png" href="/web/assets/logo-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;500;700&family=Montserrat:wght@100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/web/reali.css">
+<style>
+  /* Notas: columna de lectura, no grilla de tarjetas. Paleta del tema claro (reali.css). */
+  .notas{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+  .nota{background:#F4F6FA;border:1px solid rgba(0,0,0,0.08);border-radius:var(--radius-lg);padding:40px 44px;scroll-margin-top:88px;position:relative;overflow:hidden}
+  .nota::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),transparent 70%)}
+  .nota:target{border-color:rgba(245,165,36,0.45)}
+  .nota-meta{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px;font-family:var(--font-mono);font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#6B7280}
+  .nota-tipo{color:var(--accent-deep);padding:3px 8px;border-radius:var(--radius-sm);background:rgba(245,165,36,0.1);border:1px solid rgba(245,165,36,0.25)}
+  .nota h2{font-family:var(--font-heading);font-size:clamp(22px,3vw,28px);font-weight:700;line-height:1.25;margin-bottom:24px;color:#0B1A2E}
+  .nota h2 a:hover{color:var(--accent-dim)}
+  .nota-cuerpo p{font-size:16px;line-height:1.75;color:#374151;margin-bottom:16px}
+  .nota-cuerpo p:first-child{font-size:18px;color:#0B1A2E;font-weight:600}
+  .nota-cuerpo a{color:var(--accent-deep);border-bottom:1px solid rgba(245,165,36,0.4)}
+  .nota-fuentes{margin-top:8px;padding-top:16px;border-top:1px solid rgba(0,0,0,0.08);font-size:13px;color:#6B7280}
+  .nota-fuentes span{font-family:var(--font-mono);font-size:11px;letter-spacing:0.12em;text-transform:uppercase}
+  .nota-fuentes ul{margin-top:6px;display:flex;flex-direction:column;gap:4px}
+  .nota-pie{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+  .nota-tag{font-family:var(--font-mono);font-size:11px;color:#374151;padding:3px 8px;border-radius:var(--radius-sm);background:rgba(11,26,46,0.04);border:1px solid rgba(0,0,0,0.08)}
+  .nota-vacio{text-align:center;color:#6B7280}
+  .notas-aviso{max-width:760px;margin:0 auto 32px;font-size:13px;color:#6B7280;line-height:1.6}
+  @media (max-width:640px){.nota{padding:28px 22px}}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a class="nav-logo" href="/">
+      <img src="/web/assets/logo-mark.png" alt="" style="height:24px;width:auto">
+      <img src="/web/assets/wordmark-bone-light.png" alt="REALI">
+    </a>
+    <div class="nav-links" id="nav-links">
+      <a href="/#servicios">Servicios</a>
+      <a href="/sig">Plataforma SIG</a>
+      <a href="/comparador">Comparador</a>
+      <a href="/noticias" class="active">Noticias</a>
+      <a href="/#nosotros">Nosotros</a>
+      <a href="/#contacto">Contacto</a>
+      <a class="solo-movil" href="/dashboard" target="_blank" rel="noopener">Abrir demo →</a>
+    </div>
+    <div class="nav-cta">
+      <a class="btn btn-ghost" href="/dashboard" target="_blank" rel="noopener" title="Abrir demo SIG">
+        <i data-lucide="map" style="width:15px;height:15px"></i>
+        Abrir demo
+      </a>
+      <a class="btn btn-primary" href="/#contacto">
+        <i data-lucide="calendar" style="width:15px;height:15px"></i>
+        Agendar diagnóstico
+      </a>
+      <button class="nav-burger" id="nav-burger" aria-label="Abrir menú" aria-expanded="false" aria-controls="nav-links">
+        <i data-lucide="menu" style="width:22px;height:22px"></i>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="page-hero">
+  <div class="hero-glow"></div>
+  <div class="page-hero-inner">
+    <div class="crumb"><a href="/">Inicio</a> <span>/</span> <span>Noticias</span></div>
+    <h1>Lecturas del <em>mercado farmacéutico</em></h1>
+    <p class="lead">Cada semana cruzamos las noticias con los datos propios del mapa de REALI: el registro de farmacias de MINSAL, sus aperturas y cierres, y el entorno comercial de cada local. Lo que publicamos en LinkedIn queda también acá.</p>
+  </div>
+</section>
+
+<!-- NOTAS -->
+<section class="section" style="padding-top:40px">
+  <div class="section-inner">
+    <p class="notas-aviso">Las cifras propias salen del mapa de REALI al corte que indica cada nota. Una apertura es una detección en el registro MINSAL, no una inauguración, y un cierre se confirma tras 3 meses cerrado o ausente.</p>
+    <div class="notas">
+<!-- NOTICIAS:INICIO -->
+<article class="nota fade-up" id="2026-12-10">
+  <header class="nota-head">
+    <div class="nota-meta"><span class="nota-tipo">Noticia</span>
+      <time datetime="2026-12-09">miércoles 9 de diciembre de 2026</time></div>
+    <h2><a href="#2026-12-10">Consumo frenado y más caro: la farmacia se pelea por cercanía</a></h2>
+  </header>
+  <div class="nota-cuerpo">
+<p>📉 Más frenado y más caro: lo que dijeron tres datos en una semana.</p>
+<p>→ Actividad. El Imacec cayó 1,7% en octubre y su componente comercio, 1,8%, después de crecer 4,2% en septiembre (Banco Central).</p>
+<p>→ Precios. El IPC subió 0,6% en noviembre, cuando la encuesta de expectativas anticipaba 0,4%. La inflación a doce meses llegó a 4,8% (INE, 07-12-2026).</p>
+<p>→ Tienda física. El Black Friday cerró en US$501 millones, una caída nominal de 7,8% en pesos. El online fue el 59% del total, y las ventas presenciales cayeron 12,8% (balance preliminar de la CCS, Radio Agricultura, 03-12-2026).</p>
+<p>💊 En farmacia, el IPC tampoco se mueve en bloque: en noviembre, los medicamentos para el sistema genito-urinario y hormonas bajaron 8,4% en el mes (boletín IPC del INE).</p>
+<p>💡 Lectura REALI: la farmacia no es un gasto que se posterga como un televisor. Pero cuando el ingreso real se achica, el cliente no compra más: compra donde le queda más cerca, donde tiene convenio o donde ya pasa. Con una demanda que no crece, la venta de un local nuevo sale de sus vecinos, y a veces de la propia red. La ubicación hace el trabajo que antes hacía el tráfico.</p>
+<p>👉 Si tu plan de aperturas 2027 supone que la venta por local crece, ¿contra qué escenario de consumo lo estás midiendo?</p>
+<div class="nota-fuentes"><span>Fuentes</span><ul><li><a href="https://www.ine.gob.cl/estadisticas/economia/indices-de-precio-e-inflacion/indice-de-precios-al-consumidor" target="_blank" rel="noopener">ine.gob.cl</a></li><li><a href="https://www.emol.com/noticias/Economia/2026/12/07/1219261/ipc-noviembre-2026.html" target="_blank" rel="noopener">emol.com</a></li><li><a href="https://www.radioagricultura.cl/noticias/nacional/black-friday-2026-cerro-con-ventas-por-us501-millones-crecieron-las-compras-online-y-cayeron-las-presenciales_20261203/" target="_blank" rel="noopener">radioagricultura.cl</a></li></ul></div>
+  </div>
+  <div class="nota-pie"><span class="nota-tag">#Farmacias</span><span class="nota-tag">#RetailChile</span><span class="nota-tag">#Consumo</span><span class="nota-tag">#LocationIntelligence</span></div>
+</article>
+<article class="nota fade-up" id="2026-12-02">
+  <header class="nota-head">
+    <div class="nota-meta"><span class="nota-tipo">Análisis</span>
+      <time datetime="2026-12-02">miércoles 2 de diciembre de 2026</time></div>
+    <h2><a href="#2026-12-02">Farmacias: 6.424 o 5.933, dos conteos del mismo mercado</a></h2>
+  </header>
+  <div class="nota-cuerpo">
+<p>📍 6.424 o 5.933: ¿cuántas farmacias hay en Chile?</p>
+<p>En noviembre circularon dos cifras para el mismo mercado. Un catastro de una consultora de geointeligencia, publicado por El Mercurio (10-11-2026), cuenta 5.933 locales operativos y lee una baja desde las 6.193 de marzo 2025, explicada por el cierre de farmacias independientes. En el mapa de REALI, corte octubre 2026, hay 6.424 farmacias activas, más 158 cerradas temporalmente.</p>
+<p>No se contradicen: miden cosas distintas.</p>
+<p>1️⃣ La fuente. REALI parte del registro MINSAL, donde inscribirse es obligación legal del local, y lo completa con los buscadores de las cadenas. Un catastro cuenta lo que opera. Nuestro conteo, además, incluye perfumerías con farmacia.</p>
+<p>2️⃣ El tiempo. En un registro, un cierre tarda en verse. Por eso no damos un local por cerrado hasta que lleva 3 meses cerrado o ausente; antes queda como cerrado temporal. Desde el corte de agosto detectamos 280 aperturas en el registro y 1 cierre confirmado.</p>
+<p>3️⃣ Quién se mueve. De las 42 aperturas detectadas en octubre, 21 (50,0%) son independientes, un segmento que es el 52,9% de las farmacias activas.</p>
+<p>💡 Lectura REALI: las dos fotos apuntan al mismo lugar. El independiente es el que más se inscribe y, según el catastro, el que más cierra: rotación en los dos sentidos. Las 158 cerradas temporales son el indicador a mirar, porque en tres meses vuelven a operar o se confirman como cierre.</p>
+<p>Para una decisión de expansión, el total importa menos que dónde ocurre esa rotación.</p>
+<p>👉 ¿Con qué conteo trabaja tu equipo, y qué pasa en tu modelo cuando una farmacia cierra sin que nadie lo informe?</p>
+<p>Fuente: <a href="https://www.emol.com/noticias/Economia/2026/11/10/1216606/grandes-cadenas-farmacias-recuperan-terreno.html" target="_blank" rel="noopener">emol.com</a></p>
+  </div>
+  <div class="nota-pie"><span class="nota-tag">#Farmacias</span><span class="nota-tag">#RetailChile</span><span class="nota-tag">#LocationIntelligence</span><span class="nota-tag">#Expansion</span></div>
+</article>
+<!-- NOTICIAS:FIN -->
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">
+      <img src="/web/assets/wordmark-bone-light.png" alt="REALI">
+    </div>
+    <div style="font-size:13px;color:var(--bone-muted);text-align:center">
+      <span style="font-family:var(--font-mono);font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent)">Inteligencia de decisiones basada en datos</span><br>
+      Santiago, Chile — Infraestructura en Google Cloud Platform
+    </div>
+    <div class="footer-meta">
+      © 2026 REALI SpA<br>
+      contacto@realidata.cl<br>
+      +56 9 6787 1050
+    </div>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="/web/reali.js"></script>
+
+</body>
+</html>

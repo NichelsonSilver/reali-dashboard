@@ -1,4 +1,4 @@
-import { useMemo, useState, Suspense, lazy } from "react";
+import { useEffect, useMemo, useState, Suspense, lazy } from "react";
 import { useFarmacias } from "./hooks/useFarmacias";
 import { useDemografia } from "./hooks/useDemografia";
 import { DemografiaCenso, Farmacia } from "./types";
@@ -249,15 +249,18 @@ function PageMapa({
 
   // Segunda pasada: aplica filtro de cadenas sobre el resultado anterior.
   const filtradas = useMemo(() => {
-    const result = farmaciasSinCadena.filter((f) =>
+    return farmaciasSinCadena.filter((f) =>
       filtros.cadenas.length === 0 || filtros.cadenas.includes(f.cadena),
     );
-    onCountChange(result.length);
-    return result;
   }, [farmaciasSinCadena, filtros.cadenas]);
+
+  // El conteo del encabezado vive en App: se avisa después del render, no durante.
+  useEffect(() => { onCountChange(filtradas.length); }, [filtradas.length, onCountChange]);
 
   // El panel cuenta todos los locales; el mapa dibuja solo los de punto confiable.
   const mapeables = useMemo(() => conCoordConfiable(filtradas), [filtradas]);
+  // El score por celda compite contra todas, no solo las del filtro.
+  const competencia = useMemo(() => conCoordConfiable(farmacias), [farmacias]);
 
   const comunas = useMemo(() => [...new Set(farmacias.map((f) => f.comuna))].sort(), [farmacias]);
   const regiones = useMemo(() => [...new Set(farmacias.map((f) => f.region))].sort(), [farmacias]);
@@ -325,6 +328,7 @@ function PageMapa({
           }>
             <MapaFarmacias
               farmacias={mapeables}
+              competencia={competencia}
               region={filtros.region}
               comuna={filtros.comuna}
               onComunaClick={(c) => setFiltros((prev) => ({ ...prev, comuna: c }))}

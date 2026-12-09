@@ -35,13 +35,14 @@ function cargar(): Promise<InsumosVentas> {
   return cache;
 }
 
-export function useModeloVentas() {
+export function useModeloVentas(enabled = true) {
   const [data, setData] = useState<InsumosVentas | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     let vivo = true;
     cargar().then((d) => { if (vivo) setData(d); }).catch((e) => { if (vivo) setError(e.message); });
     return () => { vivo = false; };
-  }, []);
+  }, [enabled]);
   return { data, error };
 }

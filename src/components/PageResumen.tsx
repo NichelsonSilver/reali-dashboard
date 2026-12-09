@@ -5,10 +5,23 @@ import { useMovimientos } from "../hooks/useMovimientos";
 import { useGseAim } from "../hooks/useGseAim";
 import { gseEnComunas } from "../utils/territorio";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
-import { MapContainer, TileLayer, CircleMarker, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import { CADENAS, COLORES_CADENA, COLOR_NSE, TILES } from "../constants";
 import { conCoordConfiable } from "../utils/coordenadas";
+import CapaMarcas, { type Aspecto } from "./CapaMarcas";
+import { FORMA_CADENA, esPunto, logoMarca } from "../utils/marcasMapa";
+
+// El mapa del resumen es chico y se lee de un vistazo: logos chicos siempre
+// que el encuadre sea de comunas (zoom 11+); a escala de región o país, formas.
+const ZOOM_LOGOS_RESUMEN = 11;
+const aspectoResumen = (f: Farmacia): Aspecto => ({
+  colorMarca: COLORES_CADENA[f.cadena] ?? "#64748b",
+  forma: FORMA_CADENA[f.cadena] ?? "circulo",
+  logo: logoMarca(f.cadena),
+  atenuada: f.estado === "cerrada_temporal",
+  punto: esPunto(f.cadena),
+});
 
 // Tokens de marca REALI + semánticos data viz (diseño/paleta.md)
 const C = {
@@ -459,24 +472,13 @@ export default function PageResumen({ farmacias, demografia }: Props) {
           </div>
 
           <div style={{ ...tarjeta, flex: 1, minHeight: 420, overflow: "hidden", position: "relative" }}>
-            <MapContainer center={[-33.4489, -70.6693]} zoom={11} style={{ width: "100%", height: "100%" }} zoomControl={false} attributionControl={false}>
+            <MapContainer center={[-33.4489, -70.6693]} zoom={11} style={{ width: "100%", height: "100%" }} zoomControl={false} attributionControl={false} preferCanvas>
               <TileLayer url={TILES.claro.url} maxNativeZoom={TILES.claro.maxNativeZoom} />
               <MapAutoZoom farmacias={encuadre} />
-              {enMapa.slice(0, 1500).map((f) => (
-                <CircleMarker
-                  key={f.id}
-                  center={[f.lat, f.lon]}
-                  radius={4}
-                  color="rgba(255,255,255,0.5)"
-                  weight={1}
-                  fillColor={COLORES_CADENA[f.cadena] || "#64748b"}
-                  fillOpacity={f.estado === "cerrada_temporal" ? 0.25 : 0.8}
-                  dashArray={f.estado === "cerrada_temporal" ? "2 3" : undefined}
-                />
-              ))}
+              <CapaMarcas puntos={enMapa} aspecto={aspectoResumen} logos zoomLogos={ZOOM_LOGOS_RESUMEN} radioLogo={7} />
             </MapContainer>
             <div style={{ position: "absolute", bottom: 8, left: 8, zIndex: 400, background: "rgba(253,252,250,0.92)", padding: "2px 6px", borderRadius: 4, fontSize: 9, fontWeight: 600, color: C.text2, border: `1px solid ${C.border}` }}>
-              {enMapa.length > 1500 ? `Mostrando 1.500 de ${fmt(enMapa.length)} locales` : `${fmt(enMapa.length)} locales`}
+              {`${fmt(enMapa.length)} locales`}
               {fMarca.length > enMapa.length && ` · ${fMarca.length - enMapa.length} sin ubicación confiable`}
             </div>
           </div>

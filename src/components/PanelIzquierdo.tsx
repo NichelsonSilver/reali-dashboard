@@ -2,6 +2,19 @@ import { useMemo } from "react";
 import { Farmacia } from "../types";
 import { DemografiaCenso } from "../types";
 import { CADENAS, COLORES_CADENA, COLOR_NSE } from "../constants";
+import { FORMA_CADENA, puntosSvg } from "../utils/marcasMapa";
+
+/** La forma con que el mapa dibuja la cadena lejos: hace de leyenda. */
+function FormaCadena({ cadena, color }: { cadena: string; color: string }) {
+  const forma = FORMA_CADENA[cadena];
+  return (
+    <svg width="10" height="10" viewBox="0 0 12 12" style={{ display: "inline-block", flexShrink: 0, marginRight: 5, verticalAlign: "-1px" }}>
+      {!forma || forma === "circulo"
+        ? <circle cx="6" cy="6" r={forma ? 4.6 : 3} fill={color} />
+        : <polygon points={puntosSvg(forma)} fill={color} />}
+    </svg>
+  );
+}
 import { useGseAim } from "../hooks/useGseAim";
 import { gseEnComunas } from "../utils/territorio";
 
@@ -58,7 +71,7 @@ function HBarChart({
             }}
           >
             <div style={{ width: LW, fontSize: 10.5, flexShrink: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: isSelected ? 700 : 400, color: isSelected ? d.color : C.text3, transition: "color 0.15s, font-weight 0.15s" }}>
-              {d.nombre}
+              <FormaCadena cadena={d.nombre} color={d.color} />{d.nombre}
             </div>
             <div style={{ flex: 1, height: 8, background: C.bg2, borderRadius: 4, overflow: "hidden" }}>
               <div style={{ width: `${(d.cantidad / max) * 100}%`, height: "100%", background: d.color, borderRadius: 4, transition: "width 0.4s", opacity: 0.85 }} />

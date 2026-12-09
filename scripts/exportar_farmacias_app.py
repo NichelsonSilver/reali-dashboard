@@ -186,11 +186,14 @@ def exportar(maestro_path, salida, solo_verificar=False):
 
     # Una `cerrada` (>= 3 meses sin operar) sigue en el maestro para registrar
     # una reapertura, pero no es un local del mercado: no se publica.
+    # `duplicado` y `reemplazada` (maestro_farmacias.depurar_duplicados) no son
+    # un local más: una inscripción repetida o el id de una fuente que la
+    # cadena ya no usa. Tampoco se publican ni se cuentan.
     if "estado" in maestro.columns:
-        cerradas = maestro["estado"] == "cerrada"
+        fuera = maestro["estado"].isin(["cerrada", "duplicado", "reemplazada"])
         print(f"  → estado: {maestro['estado'].value_counts().to_dict()} "
-              f"({int(cerradas.sum())} cerradas no se publican)")
-        maestro = maestro[~cerradas]
+              f"({int(fuera.sum())} cerradas, duplicadas o reemplazadas no se publican)")
+        maestro = maestro[~fuera]
 
     df = traducir(maestro)
     problemas, avisos = validar(df, maestro)

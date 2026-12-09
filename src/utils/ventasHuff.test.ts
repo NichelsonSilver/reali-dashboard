@@ -84,3 +84,31 @@ describe("simularApertura", () => {
     expect(sin.pctDesdePropias).toBe(0);
   });
 });
+
+describe("cuotasHuff anidado por marca", () => {
+  it("con λ = 1 es el Huff simple", () => {
+    const d = [100, 300, 500], a = [7, 12, 1];
+    const simple = cuotasHuff(d, a, 2, 100);
+    cuotasHuff(d, a, 2, 100, ["CV", "SB", "i:1"], 1).forEach((c, i) => expect(c).toBeCloseTo(simple[i], 12));
+  });
+
+  it("con λ < 1 un local nuevo le quita más a su propia marca", () => {
+    const antes = cuotasHuff([150, 150], [7, 7], 2, 100, ["CV", "SB"], 0.7);
+    const despues = cuotasHuff([150, 150, 150], [7, 7, 7], 2, 100, ["CV", "SB", "CV"], 0.7);
+    const pierdeCV = 1 - despues[0] / antes[0];
+    const pierdeSB = 1 - despues[1] / antes[1];
+    expect(pierdeCV).toBeGreaterThan(pierdeSB);
+    expect(pierdeSB).toBeGreaterThan(0);
+    expect(despues.reduce((s, c) => s + c, 0)).toBeCloseTo(1, 12);
+  });
+});
+
+describe("conLambda", () => {
+  it("encuentra el atractivo aunque la clave venga de Python ('1.0')", async () => {
+    const { conLambda } = await import("./ventasHuff");
+    const m = { lambda_marca: 0.7, atractivo_cadena: { "Cruz Verde": 25 },
+      atractivo_por_lambda: { "1.0": { "Cruz Verde": 7 }, "0.7": { "Cruz Verde": 25 } } } as never;
+    expect(conLambda(m, 1).atractivo_cadena["Cruz Verde"]).toBe(7);
+    expect(conLambda(m, 1).lambda_marca).toBe(1);
+  });
+});

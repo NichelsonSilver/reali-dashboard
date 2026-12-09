@@ -12,7 +12,7 @@ import Papa from "papaparse";
 import { Farmacia, CadenaFarmaceutica } from "../src/types";
 import { CapaNSE, Punto, calcularVectorSitio } from "../src/utils/territorio";
 import { rasgosDesdeVector, ventasEstimadasCadena, seleccionarAnalogos, predecirVenta } from "../src/utils/analogos";
-import { simularApertura, ventasBase } from "../src/utils/ventasHuff";
+import { demandaEnRadio, simularApertura, ventasBase } from "../src/utils/ventasHuff";
 import { DemandaRural, ModeloVentas, ZonaDemanda } from "../src/types";
 import { calcularScore } from "../src/utils/scoring";
 import { geocodificar } from "../src/utils/geocodificar";
@@ -139,7 +139,7 @@ async function main() {
   if (!canib) {
     console.log("\nSCORE: s/d (sin demanda modelada en la zona)");
   } else {
-    const score = calcularScore(rasgos, canib);
+    const score = calcularScore(rasgos, demandaEnRadio(zonas, 1000)(centro), canib);
     console.log(`\nSCORE: ${score.score}/100 → ${score.clasificacion}`);
     for (const c of score.componentes) {
       console.log(`  ${c.nombre.padEnd(16)} ${fmtPct(c.valor).padStart(4)} × peso ${fmtPct(c.peso).padStart(3)} — ${c.detalle}`);

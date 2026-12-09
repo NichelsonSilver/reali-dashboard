@@ -41,6 +41,17 @@ export default function PageMovimientos() {
 
   const toggle = (k: string) => setExp((e) => ({ ...e, [k]: !e[k] }));
 
+  // Solo los meses con corte: antes del primer diff no hay nada que leer, y
+  // media tabla de "·" se veía como un registro vacío. Un año sin ningún mes
+  // medido muestra los doce (la tabla vacía lo dice).
+  const visibles = useMemo(() => {
+    const v = MESES_CORTO.map((_, i) => i).filter((i) => {
+      const clave = `${anio}-${String(i + 1).padStart(2, "0")}`;
+      return clave >= primero && clave <= ultimo;
+    });
+    return v.length ? v : MESES_CORTO.map((_, i) => i);
+  }, [anio, primero, ultimo]);
+
   const datos = useMemo(() => {
     const delAnio = movimientos.filter((m) => m.mes_deteccion.startsWith(`${anio}-`));
     const cadenas = [...new Set(delAnio.map((m) => m.cadena))];
@@ -49,7 +60,7 @@ export default function PageMovimientos() {
       Number(AL_FINAL.has(a)) - Number(AL_FINAL.has(b)) || total(b) - total(a) || a.localeCompare(b));
 
     return cadenas.map((cadena) => {
-      const ms: MesMovimiento[] = MESES_CORTO.map((_, i) => {
+      const ms: MesMovimiento[] = visibles.map((i) => {
         const clave = `${anio}-${String(i + 1).padStart(2, "0")}`;
         const delMes = delAnio.filter((m) => m.cadena === cadena && m.mes_deteccion === clave);
         return {
@@ -63,7 +74,7 @@ export default function PageMovimientos() {
       const totCi = ms.reduce((s, m) => s + m.ci.length, 0);
       return { cadena, ms, totAp, totCi, neto: totAp - totCi };
     });
-  }, [movimientos, anio, primero, ultimo]);
+  }, [movimientos, anio, primero, ultimo, visibles]);
 
   const thSt: React.CSSProperties = {
     padding: "9px 10px", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.07em",
@@ -102,12 +113,12 @@ export default function PageMovimientos() {
 
       {/* Tabla */}
       <div style={{ flex: 1, overflowX: "auto", overflowY: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 960 }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 270 + 64 * visibles.length }}>
           <thead style={{ position: "sticky", top: 0, zIndex: 10 }}>
             <tr>
               <th style={{ ...thSt, width: 120, borderRight: `1px solid ${C.border}` }}>Cadena</th>
               <th style={{ ...thSt, width: 90, borderRight: `1px solid ${C.border}` }}>Movimiento</th>
-              {MESES_CORTO.map((m) => (
+              {visibles.map((i) => MESES_CORTO[i]).map((m) => (
                 <th key={m} style={{ ...thSt, textAlign: "center", minWidth: 64, borderRight: `1px solid ${C.bg2}` }}>{m}</th>
               ))}
               <th style={{ ...thSt, textAlign: "center", minWidth: 60 }}>Total</th>
@@ -116,7 +127,7 @@ export default function PageMovimientos() {
           <tbody>
             {datos.length === 0 && (
               <tr>
-                <td colSpan={MESES_CORTO.length + 3} style={{ padding: 40, textAlign: "center", color: C.text3, fontSize: 12 }}>
+                <td colSpan={visibles.length + 3} style={{ padding: 40, textAlign: "center", color: C.text3, fontSize: 12 }}>
                   Sin movimientos detectados en {anio}.
                 </td>
               </tr>

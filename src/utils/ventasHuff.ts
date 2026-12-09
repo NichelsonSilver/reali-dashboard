@@ -6,6 +6,12 @@
 // así que su venta y la canibalización de la red propia salen de una sola
 // cuenta y cuadran.
 //
+// Anidado por marca (λ = `lambda_marca`): el cliente elige primero la marca
+// y después el local. Con λ = 1 es el Huff simple; con λ < 1 un local nuevo
+// le quita sobre todo a los de su propia marca. Cada λ tiene su atractivo
+// calibrado (`atractivo_por_lambda`), así que cambiarlo no mueve el total
+// de cada cadena contra el SII, solo de dónde sale la venta de un sitio.
+//
 // El navegador usa un radio en metros donde el pipeline usa 12 anillos H3:
 // las ventas base difieren un poco de las del CSV privado, pero dentro de
 // la app todo sale del mismo cálculo. La demanda no crece con una apertura.
@@ -19,6 +25,28 @@ export interface Tienda {
   lon: number;
   atractivo: number;
   cod_comuna?: number;
+  /** Marca para el anidado: la cadena, o un nido propio si es independiente. */
+  nido?: string;
+}
+
+/** Nido de un local: las cadenas comparten el de su marca; cada independiente tiene el suyo. */
+export function nidoDe(f: Pick<Farmacia, "id" | "cadena" | "tipo">): string {
+  return f.tipo === "cadena" ? f.cadena : `i:${f.id}`;
+}
+
+/** λ con atractivo calibrado en el modelo (de mayor a menor); [λ del corte] si no hay barrido. */
+export function lambdasDisponibles(m: ModeloVentas): number[] {
+  const l = Object.keys(m.atractivo_por_lambda ?? {}).map(Number).filter(Number.isFinite);
+  return l.length ? l.sort((a, b) => b - a) : [m.lambda_marca ?? 1];
+}
+
+/** El modelo con otro λ y el atractivo calibrado para ese λ. */
+export function conLambda(m: ModeloVentas, lam: number): ModeloVentas {
+  // las claves vienen de Python ("1.0", "0.85"): se comparan como número
+  const clave = Object.keys(m.atractivo_por_lambda ?? {}).find((k) => Number(k) === lam);
+  const atr = clave != null ? m.atractivo_por_lambda![clave] : undefined;
+  if (!atr) return m;
+  return { ...m, lambda_marca: lam, atractivo_cadena: atr };
 }
 
 /** Atractivo de un local: el de su cadena (o 1, el de una independiente) por el de su formato. */
@@ -29,19 +57,36 @@ export function atractivoDe(
   return (m.atractivo_cadena[f.cadena] ?? 1) * (m.atractivo_formato[f.formato] ?? 1);
 }
 
-/** Parte de la demanda de un origen que se lleva cada tienda. */
-export function cuotasHuff(distM: number[], atractivo: number[], beta: number, pisoM: number): number[] {
+/**
+ * Parte de la demanda de un origen que se lleva cada tienda. Con `nido` y
+ * λ < 1 es un logit anidado: la marca se lleva (Σ pesos)^λ / Σ marcas, y
+ * dentro de ella cada local su peso / Σ de la marca.
+ */
+export function cuotasHuff(
+  distM: number[], atractivo: number[], beta: number, pisoM: number,
+  nido?: (string | undefined)[], lam = 1,
+): number[] {
   const pesos = distM.map((d, i) => atractivo[i] / Math.max(d, pisoM) ** beta);
   const total = pesos.reduce((s, w) => s + w, 0);
-  return total > 0 ? pesos.map((w) => w / total) : pesos.map(() => 0);
+  if (!(total > 0)) return pesos.map(() => 0);
+  if (!nido || lam === 1) return pesos.map((w) => w / total);
+  const clave = (i: number) => nido[i] ?? `#${i}`;
+  const suma = new Map<string, number>();
+  pesos.forEach((w, i) => suma.set(clave(i), (suma.get(clave(i)) ?? 0) + w));
+  let den = 0;
+  for (const v of suma.values()) den += v ** lam;
+  return pesos.map((w, i) => {
+    const sn = suma.get(clave(i))!;
+    return sn > 0 ? ((sn ** lam) / den) * (w / sn) : 0;
+  });
 }
 
 // Índice de grilla: celdas de ~radio para no medir contra todo el país.
 const GRADO_M = 111_320;
 
-class Grilla {
+export class Grilla {
   private celdas = new Map<string, number[]>();
-  constructor(private tiendas: Tienda[], private tamM: number) {
+  constructor(private tiendas: Punto[], private tamM: number) {
     tiendas.forEach((t, i) => {
       const k = this.clave(t.lat, t.lon);
       const lista = this.celdas.get(k);
@@ -72,6 +117,17 @@ class Grilla {
 }
 
 /**
+ * Gasto mensual en farmacia de los hexágonos a ≤ `radioM` de un punto: la
+ * `demanda_mes` del modelo, que en el Gran Santiago ya incluye el gasto de
+ * la gente de paso (no solo el de los hogares). Devuelve una función para
+ * armar la grilla una vez y consultar muchos puntos (el mapa de calor).
+ */
+export function demandaEnRadio(zonas: ZonaDemanda[], radioM: number): (p: Punto) => number {
+  const g = new Grilla(zonas, radioM);
+  return (p) => g.cerca(p, radioM).reduce((s, i) => s + zonas[i].demanda_mes, 0);
+}
+
+/**
  * Demanda mensual que captura cada tienda (mismo orden que `tiendas`).
  * `soloZonas`: si viene, reparte solo esos hexágonos (para recalcular el
  * entorno de un sitio sin rehacer el país).
@@ -79,8 +135,9 @@ class Grilla {
 export function repartir(
   zonas: ZonaDemanda[],
   tiendas: Tienda[],
-  m: Pick<ModeloVentas, "beta" | "piso_m" | "radio_m" | "vecinas_respaldo">,
+  m: Pick<ModeloVentas, "beta" | "piso_m" | "radio_m" | "vecinas_respaldo" | "lambda_marca">,
 ): number[] {
+  const lam = m.lambda_marca ?? 1;
   const grilla = new Grilla(tiendas, m.radio_m);
   const captura = new Array(tiendas.length).fill(0);
   for (const z of zonas) {
@@ -94,7 +151,8 @@ export function repartir(
         .slice(0, m.vecinas_respaldo)
         .map(([, i]) => i);
     }
-    const cuotas = cuotasHuff(idx.map((i) => haversineM(z, tiendas[i])), idx.map((i) => tiendas[i].atractivo), m.beta, m.piso_m);
+    const cuotas = cuotasHuff(idx.map((i) => haversineM(z, tiendas[i])), idx.map((i) => tiendas[i].atractivo),
+      m.beta, m.piso_m, idx.map((i) => tiendas[i].nido), lam);
     idx.forEach((i, j) => { captura[i] += z.demanda_mes * cuotas[j]; });
   }
   return captura;
@@ -115,7 +173,7 @@ export function tiendasDe(farmacias: Farmacia[], m: ModeloVentas): { tiendas: Ti
   const compiten = farmacias.filter((f) => (f.estado ?? "activa") === "activa" && Number.isFinite(f.lat));
   return {
     farmacias: compiten,
-    tiendas: compiten.map((f) => ({ id: f.id, lat: f.lat, lon: f.lon, atractivo: atractivoDe(f, m), cod_comuna: f.cod_comuna })),
+    tiendas: compiten.map((f) => ({ id: f.id, lat: f.lat, lon: f.lon, atractivo: atractivoDe(f, m), cod_comuna: f.cod_comuna, nido: nidoDe(f) })),
   };
 }
 
@@ -174,7 +232,8 @@ export function simularApertura(
     if (d < mejor) { mejor = d; cut = z.cod_comuna; }
   }
   const candidato: Tienda = { id: "__sitio__", lat: sitio.lat, lon: sitio.lon, cod_comuna: cut,
-    atractivo: atractivoDe({ cadena, formato }, m) };
+    atractivo: atractivoDe({ cadena, formato }, m),
+    nido: cadena === "Independiente" || cadena === "Otra" ? "i:__sitio__" : cadena };
 
   const antes = repartir(afectadas, tiendas, m);
   const despues = repartir(afectadas, [...tiendas, candidato], m);
