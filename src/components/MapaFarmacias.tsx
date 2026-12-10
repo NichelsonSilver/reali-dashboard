@@ -845,7 +845,9 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
                 {modoCalor === "score" && (calor.insight.score ? (
                   <><b className="num">{calor.insight.score.atractivas}</b> de {calor.insight.score.celdas} celdas son atractivas o mejores (score ≥ {calor.insight.score.desdeAtractivo}).
                     La mejor, en {calor.insight.score.mejor.comuna}: score <b className="num">{calor.insight.score.mejor.score}</b>, venta estimada <b className="num">{fmtMM(calor.insight.score.mejor.venta)}/mes</b>.
-                    El score lee lo que el local le suma a la red: su venta menos lo que le quita a las tiendas propias.</>
+                    {tieneRed(cadenaCalor)
+                      ? " El score lee lo que el local le suma a la red: su venta menos lo que le quita a las tiendas propias."
+                      : " Un local independiente no tiene red propia: el score lee su venta entera, contra la de una independiente del cuartil alto."}</>
                 ) : <>Calculando…</>)}
                 {modoCalor === "paso" && calor.insight.paso && (
                   <><b className="num">{calor.insight.paso.destino}</b> celdas atraen gasto de paso y concentran el <b className="num">{pct(calor.insight.paso.pctDemandaEnDestino)}</b> de la demanda.
