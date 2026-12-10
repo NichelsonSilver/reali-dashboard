@@ -233,3 +233,15 @@ export const MESES_CORTO = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP
 // Cadena del cliente: la que se evalúa en Evaluar Sitio y en el score por
 // hexágono del Mapa (competencia = las otras; canibalización = la propia).
 export const CADENA_CLIENTE = "Cruz Verde" as const;
+
+// Marcas desde cuya perspectiva se puede evaluar un sitio (Evaluar Sitio y el
+// mapa de score). Solo formato farmacia: una perfumería con farmacia compite
+// con otro atractivo y otro surtido. Independiente = un local suelto, sin red.
+export const CADENAS_EVALUABLES: CadenaFarmaceutica[] = [
+  "Cruz Verde", "Salcobrand", "Ahumada", "Dr. Simi", "Knop", "Redfarma", "Independiente",
+];
+
+/** ¿La marca tiene red propia que un local nuevo pueda canibalizar? */
+export function tieneRed(cadena: CadenaFarmaceutica): boolean {
+  return cadena !== "Independiente" && cadena !== "Otra";
+}

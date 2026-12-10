@@ -3,7 +3,7 @@ import { MapContainer, TileLayer, GeoJSON, useMap } from "react-leaflet";
 import type { Feature } from "geojson";
 import L from "leaflet";
 import { Bencinera, Farmacia, Ferreteria, Gimnasio, TiendaConveniencia, TiendaMascotas } from "../types";
-import type { SucursalBancaria, Supermercado } from "../types";
+import type { CadenaFarmaceutica, SucursalBancaria, Supermercado } from "../types";
 import {
   COLORES_CADENA, ETIQUETA_SEGMENTO, EMAIL_REPORTES, TILES, type TileKey,
   COLORES_BANDERA, COLOR_BANDERA_OTRA, ETIQUETA_SEGMENTO_BENCINERA, ETIQUETA_FORMATO_BENCINERA,
@@ -28,7 +28,7 @@ import {
 import { useCalorHex, type ModoCalor, type PropsCeldaCalor } from "../hooks/useCalorHex";
 import { claseDe } from "../utils/calorHex";
 import { CLASES_SCORE } from "../utils/scoring";
-import { CADENA_CLIENTE } from "../constants";
+import { CADENA_CLIENTE, CADENAS_EVALUABLES, tieneRed } from "../constants";
 
 // Escalas de las capas de calor, con contraste contra el gris de los tiles.
 // Score: un tono por banda (gris descartable → rojo alto potencial), para
@@ -44,13 +44,13 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 const fmtMM = (v: number) => `$${(v / 1e6).toLocaleString("es-CL", { maximumFractionDigits: v >= 1e8 ? 0 : 1 })} M`;
 
-function tooltipCalor(p: PropsCeldaCalor, modo: ModoCalor): string {
+function tooltipCalor(p: PropsCeldaCalor, modo: ModoCalor, cadena: CadenaFarmaceutica): string {
   const pie = `<div style="font-size:9.5px;color:#6b7280;margin-top:3px">Estimación del modelo REALI · celda H3 ${escapeHtml(p.h3)}</div>`;
   if (modo === "score") {
     return `<b>Score ${p.score} · ${escapeHtml(p.clasificacion ?? "")}</b><br/>`
-      + `Una ${escapeHtml(CADENA_CLIENTE)} nueva en el centro de esta celda<br/>`
+      + `${tieneRed(cadena) ? `Una ${escapeHtml(cadena)}` : "Una farmacia independiente"} nueva en el centro de esta celda<br/>`
       + `Venta estimada: <b>${fmtMM(p.ventaSitio ?? 0)}/mes</b>`
-      + ` · ${Math.round((p.pctPropias ?? 0) * 100)}% desde la red propia<br/>`
+      + (tieneRed(cadena) ? ` · ${Math.round((p.pctPropias ?? 0) * 100)}% desde la red propia` : "") + "<br/>"
       + `<span style="color:#6b7280">${escapeHtml(p.comuna)}</span>${pie}`;
   }
   if (modo === "paso" && p.saldo != null && p.residente != null) {
@@ -422,7 +422,8 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
   const comunasOn = territorio === "comunas";
   const manzanasOn = territorio === "manzanas";
   const modoCalor: ModoCalor | null = territorio === "score" || territorio === "demanda" || territorio === "paso" ? territorio : null;
-  const calor = useCalorHex(modoCalor, competencia ?? farmacias);
+  const [cadenaCalor, setCadenaCalor] = useState<CadenaFarmaceutica>(CADENA_CLIENTE);
+  const calor = useCalorHex(modoCalor, competencia ?? farmacias, cadenaCalor);
   const on = (r: Rubro) => rubrosOn.has(r);
 
   function alternarRubro(r: Rubro) {
@@ -599,7 +600,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
         {/* Capas de calor por hexágono H3 (estimación) */}
         {modoCalor && calor.geojson && (
           <GeoJSON
-            key={`calor-${modoCalor}-${calor.geojson.features.length}`}
+            key={`calor-${modoCalor}-${cadenaCalor}-${calor.geojson.features.length}`}
             data={calor.geojson}
             style={(feat) => {
               const p = feat?.properties as PropsCeldaCalor;
@@ -611,7 +612,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
               return { fillColor: fill, fillOpacity: 0.75, color: "#ffffff", weight: 0.6, opacity: 0.8 };
             }}
             onEachFeature={(feat, layer) => {
-              layer.bindTooltip(tooltipCalor(feat.properties as PropsCeldaCalor, modoCalor), { sticky: true, direction: "top" });
+              layer.bindTooltip(tooltipCalor(feat.properties as PropsCeldaCalor, modoCalor, cadenaCalor), { sticky: true, direction: "top" });
             }}
           />
         )}
@@ -765,7 +766,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
         ))}
 
         <div style={{ ...titulo, marginTop: 6, marginBottom: 2 }}>Potencial · estimación</div>
-        {([["score", `Score de apertura ${CADENA_CLIENTE}`], ["demanda", "Demanda de farmacia"], ["paso", "Vecinos o de paso"]] as const).map(([k, lbl]) => (
+        {([["score", "Score de apertura"], ["demanda", "Demanda de farmacia"], ["paso", "Vecinos o de paso"]] as const).map(([k, lbl]) => (
           <label key={k} style={filaPanel}>
             <input
               type="checkbox"
@@ -785,6 +786,16 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
         {modoCalor && calor.geojson && (
           <div style={{ marginLeft: 18, marginBottom: 6, maxWidth: 200 }}>
             {modoCalor === "score" ? (<>
+              <select
+                value={cadenaCalor}
+                onChange={(e) => setCadenaCalor(e.target.value as CadenaFarmaceutica)}
+                title="Desde qué marca se evalúa: su red propia es la que se canibaliza; las demás, competencia"
+                style={{ fontSize: 11, padding: "2px 4px", border: `1px solid ${C.border}`, borderRadius: 4, background: C.bgCard, color: C.text2, width: "100%", marginBottom: 5 }}
+              >
+                {CADENAS_EVALUABLES.map((c) => (
+                  <option key={c} value={c}>{c === "Independiente" ? "Farmacia independiente" : c}</option>
+                ))}
+              </select>
               <div style={{ display: "flex", height: 8, borderRadius: 3, overflow: "hidden" }}>
                 {PALETA_SCORE.map((c) => <div key={c} style={{ flex: 1, background: c }} />)}
               </div>
@@ -793,7 +804,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
                 <span className="num">100</span>
               </div>
               <div style={{ fontSize: 9.5, color: C.text3, marginTop: 3, lineHeight: 1.3 }}>
-                Score 0-100 de una {CADENA_CLIENTE} nueva en el centro de cada celda, con el motor de Evaluar Sitio.
+                Score 0-100 de {tieneRed(cadenaCalor) ? `una ${cadenaCalor}` : "una farmacia independiente"} nueva en el centro de cada celda, con el motor de Evaluar Sitio.
                 Bandas: {CLASES_SCORE.map((c) => c.clasificacion.toLowerCase()).join(" · ")}.
               </div>
             </>) : modoCalor === "paso" ? (<>
@@ -834,7 +845,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
                 {modoCalor === "score" && (calor.insight.score ? (
                   <><b className="num">{calor.insight.score.atractivas}</b> de {calor.insight.score.celdas} celdas son atractivas o mejores (score ≥ {calor.insight.score.desdeAtractivo}).
                     La mejor, en {calor.insight.score.mejor.comuna}: score <b className="num">{calor.insight.score.mejor.score}</b>, venta estimada <b className="num">{fmtMM(calor.insight.score.mejor.venta)}/mes</b>.
-                    Su demanda es el gasto en farmacia a 1 km, con el de la gente de paso.</>
+                    El score lee lo que el local le suma a la red: su venta menos lo que le quita a las tiendas propias.</>
                 ) : <>Calculando…</>)}
                 {modoCalor === "paso" && calor.insight.paso && (
                   <><b className="num">{calor.insight.paso.destino}</b> celdas atraen gasto de paso y concentran el <b className="num">{pct(calor.insight.paso.pctDemandaEnDestino)}</b> de la demanda.

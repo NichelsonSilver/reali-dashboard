@@ -12,17 +12,32 @@
   "perfumeria": 0.3
  },
  "atractivo_cadena": {
-  "Ahumada": 25.64,
-  "Cruz Verde": 25.64,
-  "Dr. Simi": 2.7,
-  "Knop": 42.7,
-  "Liquimax": 23.37,
-  "Maicao": 23.37,
-  "Preunic": 23.37,
-  "Redfarma": 23.37,
-  "Salcobrand": 42.7
+  "Ahumada": 11.22,
+  "Cruz Verde": 11.22,
+  "Dr. Simi": 1.71,
+  "Knop": 19.19,
+  "Liquimax": 10.48,
+  "Maicao": 10.48,
+  "Preunic": 10.48,
+  "Redfarma": 10.48,
+  "Salcobrand": 19.19
  },
- "lambda_marca": 0.7,
+ "venta_referencia_cadena": {
+  "Ahumada": 145000000.0,
+  "Cruz Verde": 145000000.0,
+  "Dr. Simi": 52000000.0,
+  "Ecofarmacia": 27000000.0,
+  "Independiente": 46000000.0,
+  "Knop": 229000000.0,
+  "La Rebaja": 30000000.0,
+  "Liquimax": 53000000.0,
+  "Maicao": 53000000.0,
+  "Otra": 50000000.0,
+  "Preunic": 52000000.0,
+  "Redfarma": 193000000.0,
+  "Salcobrand": 202000000.0
+ },
+ "lambda_marca": 0.85,
  "atractivo_por_lambda": {
   "1.0": {
    "Ahumada": 7.43,

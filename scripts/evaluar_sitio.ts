@@ -4,6 +4,7 @@
 // Uso:
 //   npx tsx scripts/evaluar_sitio.ts "Av. Irarrázaval 3400, Ñuñoa"
 //   npx tsx scripts/evaluar_sitio.ts "-33.4536,-70.5952"
+//   npx tsx scripts/evaluar_sitio.ts --cadena Salcobrand "-33.4536,-70.5952"
 
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -12,13 +13,20 @@ import Papa from "papaparse";
 import { Farmacia, CadenaFarmaceutica } from "../src/types";
 import { CapaNSE, Punto, calcularVectorSitio } from "../src/utils/territorio";
 import { rasgosDesdeVector, ventasEstimadasCadena, seleccionarAnalogos, predecirVenta } from "../src/utils/analogos";
-import { demandaEnRadio, simularApertura, ventasBase } from "../src/utils/ventasHuff";
+import { referenciaVenta, simularApertura, ventasBase } from "../src/utils/ventasHuff";
+import { CADENAS_EVALUABLES, CADENA_CLIENTE, tieneRed } from "../src/constants";
 import { DemandaRural, ModeloVentas, ZonaDemanda } from "../src/types";
 import { calcularScore } from "../src/utils/scoring";
 import { geocodificar } from "../src/utils/geocodificar";
 
 const BASE = join(dirname(fileURLToPath(import.meta.url)), "..");
-const CADENA: CadenaFarmaceutica = "Cruz Verde";
+// --cadena <marca>: desde qué marca se evalúa (por defecto, la del cliente)
+const iCadena = process.argv.indexOf("--cadena");
+const CADENA: CadenaFarmaceutica = iCadena > 0 ? process.argv[iCadena + 1] as CadenaFarmaceutica : CADENA_CLIENTE;
+if (!CADENAS_EVALUABLES.includes(CADENA)) {
+  console.error(`--cadena debe ser una de: ${CADENAS_EVALUABLES.join(", ")}`);
+  process.exit(1);
+}
 
 // Prefiere el maestro (datos_maestros/, privado); en el repo público o un
 // clon sin maestros cae a la muestra publicada.
@@ -50,7 +58,7 @@ const fmtCLP = (v: number) => `$${(v / 1e6).toFixed(1)} M`;
 const fmtPct = (v: number) => `${Math.round(v * 100)}%`;
 
 async function main() {
-  const arg = process.argv.slice(2).join(" ").trim();
+  const arg = process.argv.slice(2).filter((_, i, a) => a[i] !== "--cadena" && a[i - 1] !== "--cadena").join(" ").trim();
   if (!arg) {
     console.error('Uso: npx tsx scripts/evaluar_sitio.ts "<dirección>" | "<lat,lon>"');
     process.exit(1);
@@ -70,6 +78,7 @@ async function main() {
 
   console.log(`\n── DOSIER DE SITIO · REALI ─────────────────────────────`);
   console.log(`Sitio: ${etiqueta}`);
+  console.log(`Evaluado como: ${tieneRed(CADENA) ? CADENA : "farmacia independiente"}`);
   console.log(`Coordenadas: ${centro.lat.toFixed(5)}, ${centro.lon.toFixed(5)}\n`);
 
   const farmacias = cargarFarmacias();
@@ -139,7 +148,7 @@ async function main() {
   if (!canib) {
     console.log("\nSCORE: s/d (sin demanda modelada en la zona)");
   } else {
-    const score = calcularScore(rasgos, demandaEnRadio(zonas, 1000)(centro), canib);
+    const score = calcularScore(rasgos, canib, referenciaVenta(modelo, CADENA, farmacias, base), tieneRed(CADENA));
     console.log(`\nSCORE: ${score.score}/100 → ${score.clasificacion}`);
     for (const c of score.componentes) {
       console.log(`  ${c.nombre.padEnd(16)} ${fmtPct(c.valor).padStart(4)} × peso ${fmtPct(c.peso).padStart(3)} — ${c.detalle}`);

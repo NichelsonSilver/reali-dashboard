@@ -439,4 +439,6 @@ export interface ModeloVentas {
   lambda_marca?: number;
   /** Atractivo por cadena calibrado con el SII para cada λ que el dosier deja elegir. */
   atractivo_por_lambda?: Record<string, Record<string, number>>;
+  /** Venta mensual de un local p75 de cada marca: lo que satura el score de un sitio. */
+  venta_referencia_cadena?: Record<string, number>;
 }

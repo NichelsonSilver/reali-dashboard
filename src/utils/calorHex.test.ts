@@ -92,6 +92,17 @@ describe("preparaAperturas", () => {
     expect(rapido.ventaEstimadaMes).toBeCloseTo(lento.ventaEstimadaMes, 0);
     expect(rapido.pctDesdePropias).toBeCloseTo(lento.pctDesdePropias, 4);
   });
+
+  // desde una independiente: no tiene red, las otras independientes son competencia
+  const abrirInd = preparaAperturas(farmacias, zonas, rural, M7, "Independiente");
+  it.each([[-33.43, -70.61], [-33.405, -70.61]])("una independiente no canibaliza nada en (%s, %s)", (lat, lon) => {
+    const lento = simularApertura({ lat, lon }, "Independiente", farmacias, zonas, rural, M7, base7);
+    const rapido = abrirInd({ lat, lon });
+    expect(lento.origen.propia).toBe(0);
+    expect(lento.origen.independientes).toBeGreaterThan(0);
+    expect(rapido.pctDesdePropias).toBe(0);
+    expect(rapido.ventaEstimadaMes).toBeCloseTo(lento.ventaEstimadaMes, 0);
+  });
 });
 
 describe("saldoPaso e insights", () => {

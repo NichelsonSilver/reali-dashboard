@@ -8,6 +8,7 @@
 // sigue siendo un cambio de fuente, no de arquitectura (aplicarVentasReales).
 
 import { Farmacia, CadenaFarmaceutica } from "../types";
+import { tieneRed } from "../constants";
 import {
   CapaNSE,
   VectorSitio,
@@ -35,7 +36,9 @@ export function rasgosDesdeVector(v: VectorSitio, cadenaPropia: CadenaFarmaceuti
   const suma = (grupos: GrupoNSE[]) => grupos.reduce((s, g) => s + v.mixNSE[g], 0);
   const cuenta = (radioM: number, propia: boolean) =>
     v.cercanas.filter(
-      (c) => c.distanciaM <= radioM && (c.farmacia.cadena === cadenaPropia) === propia,
+      (c) => c.distanciaM <= radioM
+        // una independiente no tiene red: toda farmacia vecina es competencia
+        && (tieneRed(cadenaPropia) && c.farmacia.cadena === cadenaPropia) === propia,
     ).length;
   return {
     hogares1km: v.hogares1km,

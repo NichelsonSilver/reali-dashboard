@@ -6,8 +6,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, Circle, CircleMarker, Tooltip } from "react-leaflet";
-import { Farmacia } from "../types";
-import { CADENA_CLIENTE, COLORES_CADENA, COLOR_NSE, TILES } from "../constants";
+import { CadenaFarmaceutica, Farmacia } from "../types";
+import { CADENA_CLIENTE, CADENAS_EVALUABLES, COLORES_CADENA, COLOR_NSE, TILES, tieneRed } from "../constants";
 import { conCoordConfiable } from "../utils/coordenadas";
 import { geocodificar, ResultadoGeocode } from "../utils/geocodificar";
 import {
@@ -17,19 +17,22 @@ import {
   RasgosSitio, TiendaConVenta, PrediccionVenta, rasgosDesdeVector,
   ventasEstimadasCadena, seleccionarAnalogos, predecirVenta,
 } from "../utils/analogos";
-import { ResultadoApertura, conLambda, demandaEnRadio, lambdasDisponibles, simularApertura, ventasBase } from "../utils/ventasHuff";
+import { ResultadoApertura, conLambda, lambdasDisponibles, referenciaVenta, simularApertura, ventasBase } from "../utils/ventasHuff";
 import { useModeloVentas } from "../hooks/useModeloVentas";
 import { ScoreSitio, calcularScore } from "../utils/scoring";
 import { useCapaNSE, useManzanasRM, Manzanas } from "../hooks/useGeoCapas";
 
 
 // Venta estimada de cada farmacia y pool de análogos — costosos, se cachean por sesión.
-// una por λ: cambiar la lealtad a la marca cambia la venta de cada vecina
+// una por λ: cambiar la lealtad a la marca cambia la venta de cada vecina;
+// el pool de análogos, además, por marca evaluada ("Cruz Verde|0.7")
 const baseCache = new Map<number, Map<string, number>>();
-const poolCache = new Map<number, TiendaConVenta[]>();
+const poolCache = new Map<string, TiendaConVenta[]>();
 
 interface Evaluacion {
   sitio: ResultadoGeocode;
+  /** Marca desde la que se evaluó: su red es la propia; las demás, competencia. */
+  cadena: CadenaFarmaceutica;
   vector: VectorSitio;
   rasgos: RasgosSitio;
   prediccion: PrediccionVenta | null;
@@ -175,6 +178,8 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
   // λ elegido en el dosier; null = el del corte (lambda_marca del modelo)
   const [lambda, setLambda] = useState<number | null>(null);
   const lambdaActivo = lambda ?? insumosVentas?.modelo.lambda_marca ?? 1;
+  // marca desde la que se evalúa el sitio (por defecto, la del cliente)
+  const [cadena, setCadena] = useState<CadenaFarmaceutica>(CADENA_CLIENTE);
   const fotoMapillary = useFotoMapillary(evaluacion ? evaluacion.vector.centro : null);
   const inputFoto = useRef<HTMLInputElement>(null);
 
@@ -200,7 +205,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
     }
   }
 
-  function evaluar(sitio: ResultadoGeocode, lam: number = lambdaActivo) {
+  function evaluar(sitio: ResultadoGeocode, lam: number = lambdaActivo, cad: CadenaFarmaceutica = cadena) {
     if (!capaNSE) {
       setEstado("error");
       setMensaje("La capa NSE aún se está cargando; reintenta en unos segundos.");
@@ -214,27 +219,28 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
       try {
         const centro: Punto = { lat: sitio.lat, lon: sitio.lon };
         const vector = calcularVectorSitio(centro, farmacias, capaNSE, manzanas as Manzanas | null);
-        const rasgos = rasgosDesdeVector(vector, CADENA_CLIENTE);
+        const rasgos = rasgosDesdeVector(vector, cad);
         let prediccion = null;
         let apertura: ResultadoApertura | null = null;
-        let demanda1km = 0;
+        let referencia = 0;
         if (insumosVentas) {
           const { zonas, rural } = insumosVentas;
           const modelo = conLambda(insumosVentas.modelo, lam);
           if (!baseCache.has(lam)) baseCache.set(lam, ventasBase(farmacias, zonas, rural, modelo));
           const base = baseCache.get(lam)!;
-          if (!poolCache.has(lam)) poolCache.set(lam, ventasEstimadasCadena(farmacias, capaNSE, base, CADENA_CLIENTE));
-          const pool = poolCache.get(lam)!;
-          const r = simularApertura(centro, CADENA_CLIENTE, farmacias, zonas, rural, modelo, base);
-          demanda1km = demandaEnRadio(zonas, 1000)(centro);
+          const clave = `${cad}|${lam}`;
+          if (!poolCache.has(clave)) poolCache.set(clave, ventasEstimadasCadena(farmacias, capaNSE, base, cad));
+          const pool = poolCache.get(clave)!;
+          const r = simularApertura(centro, cad, farmacias, zonas, rural, modelo, base);
+          referencia = referenciaVenta(modelo, cad, farmacias, base);
           // fuera de la cobertura de la demanda (la demo trae dos comunas) no hay cifra
           apertura = r.ventaEstimadaMes > 0 ? r : null;
           // sin demanda en la zona, los análogos más "parecidos" son de otra
           // comuna y su venta no dice nada del sitio: tampoco hay referencia
           if (apertura) prediccion = predecirVenta(seleccionarAnalogos(rasgos, pool, 5));
         }
-        const score = apertura ? calcularScore(rasgos, demanda1km, apertura) : null;
-        setEvaluacion({ sitio, vector, rasgos, prediccion, apertura, score });
+        const score = apertura ? calcularScore(rasgos, apertura, referencia, tieneRed(cad)) : null;
+        setEvaluacion({ sitio, cadena: cad, vector, rasgos, prediccion, apertura, score });
         setEstado("listo");
       } catch (e) {
         setEstado("error");
@@ -251,6 +257,10 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
 
   const foto = fotoManual ?? fotoMapillary;
   const ev = evaluacion;
+  // textos del dosier: la marca con que se evaluó, que puede no tener red
+  const marcaEv = ev?.cadena ?? cadena;
+  const red = tieneRed(marcaEv);
+  const unaMarca = red ? `una ${marcaEv}` : "una farmacia independiente";
 
   return (
     <div style={{ flex: 1, overflow: "auto", background: "#EAE6DA" }}>
@@ -275,6 +285,20 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
             placeholder="Dirección del sitio candidato — ej: Av. Irarrázaval 3400, Ñuñoa"
             style={{ flex: 1, padding: "10px 14px", borderRadius: 8, border: "1px solid #CBC5B5", fontSize: 13, outline: "none", background: "#fff" }}
           />
+          <select
+            value={cadena}
+            onChange={(e) => {
+              const c = e.target.value as CadenaFarmaceutica;
+              setCadena(c);
+              if (ev) evaluar(ev.sitio, lambdaActivo, c);
+            }}
+            title="Desde qué marca se evalúa el sitio: su red es la que se canibaliza; las demás, competencia"
+            style={{ padding: "10px 8px", borderRadius: 8, border: "1px solid #CBC5B5", fontSize: 13, background: "#fff", color: "#0B1A2E" }}
+          >
+            {CADENAS_EVALUABLES.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
           <button
             onClick={buscar}
             disabled={estado === "geocodificando" || estado === "calculando"}
@@ -360,7 +384,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
               {
                 k: "Venta mensual estimada",
                 v: ev.apertura ? fmtCLP(ev.apertura.ventaEstimadaMes) : "s/d",
-                sub: `Total del local nuevo, en pesos al mes: lo que vendería una ${CADENA_CLIENTE} en este punto.`,
+                sub: `Total del local nuevo, en pesos al mes: lo que vendería ${unaMarca} en este punto.`,
                 ayuda: ev.apertura && (
                   <>Es la venta <b>total</b> del local, no la del radio de 1 km: sus clientes vienen de todo su alrededor (hasta {(ev.apertura.modelo.radio_m / 1000).toLocaleString("es-CL")} km), y cada hogar reparte su gasto en farmacia entre las farmacias cercanas, más a la más próxima y a la cadena más fuerte. Es una <b>estimación</b> del modelo, no una venta reportada.</>
                 ),
@@ -376,16 +400,20 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
               {
                 k: "Competencia a 500 m",
                 v: `${ev.rasgos.competidores500} locales`,
-                sub: `Farmacias de otras marcas a menos de 500 m (unas 5 cuadras), sin contar ${CADENA_CLIENTE}.`,
-                ayuda: <>Incluye cadenas, independientes y perfumerías con farmacia. Las {CADENA_CLIENTE} cercanas no son competencia sino canibalización (tarjeta siguiente). La tabla de abajo trae el detalle a 300 m, 500 m y 1 km.</>,
+                sub: red
+                  ? `Farmacias de otras marcas a menos de 500 m (unas 5 cuadras), sin contar ${marcaEv}.`
+                  : "Farmacias a menos de 500 m (unas 5 cuadras): para un local independiente, todas son competencia.",
+                ayuda: <>Incluye cadenas, independientes y perfumerías con farmacia.{red && <> Las {marcaEv} cercanas no son competencia sino canibalización (tarjeta siguiente).</>} La tabla de abajo trae el detalle a 300 m, 500 m y 1 km.</>,
               },
               {
                 k: "Canibalización",
-                v: ev.apertura ? fmtCLP(ev.apertura.origen.propia) : "s/d",
-                sub: ev.apertura
-                  ? `${fmtPct(ev.apertura.pctDesdePropias)} de la venta del sitio se le quita a ${CADENA_CLIENTE} existentes.`
-                  : "Venta que el sitio le quitaría a la red propia.",
-                ayuda: <>La demanda de la zona no crece porque se abra un local: lo que vende el sitio lo pierden sus vecinas. Esta es la parte que sale de tiendas {CADENA_CLIENTE}; el resto se le quita a la competencia. El detalle, tienda por tienda, está en "De dónde sale la venta del sitio".</>,
+                v: !red ? "No aplica" : ev.apertura ? fmtCLP(ev.apertura.origen.propia) : "s/d",
+                sub: !red
+                  ? "Un local independiente no tiene red propia: todo lo que vende se lo quita a la competencia."
+                  : ev.apertura
+                    ? `${fmtPct(ev.apertura.pctDesdePropias)} de la venta del sitio se le quita a ${marcaEv} existentes.`
+                    : "Venta que el sitio le quitaría a la red propia.",
+                ayuda: <>La demanda de la zona no crece porque se abra un local: lo que vende el sitio lo pierden sus vecinas. {red ? <>Esta es la parte que sale de tiendas {marcaEv}; el resto se le quita a la competencia.</> : <>Sin red propia, todo sale de la competencia.</>} El detalle, tienda por tienda, está en "De dónde sale la venta del sitio".</>,
               },
             ].map((c) => (
               <div key={c.k} style={{ background: "#F4F1EA", border: "1px solid #E3DFD3", borderRadius: 8, padding: "10px 12px" }}>
@@ -460,15 +488,15 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
                 <tr>
                   <th style={cabecera}>Radio</th>
                   <th style={cabecera}>Farmacias</th>
-                  <th style={cabecera}>Cruz Verde</th>
-                  <th style={cabecera}>Otras cadenas</th>
+                  <th style={cabecera}>{red ? marcaEv : "Independientes"}</th>
+                  <th style={cabecera}>Otras marcas</th>
                   <th style={cabecera}>Población (RM)</th>
                   <th style={cabecera}>Hogares (RM)</th>
                 </tr>
               </thead>
               <tbody>
                 {ev.vector.radios.map((r) => {
-                  const propias = r.porCadena[CADENA_CLIENTE] ?? 0;
+                  const propias = r.porCadena[marcaEv] ?? 0;
                   return (
                     <tr key={r.radioM}>
                       <td style={celda}>{r.radioM} m</td>
@@ -540,8 +568,12 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
               <>
                 <div style={{ fontSize: 11.5, color: "#3E4A61", marginBottom: 8 }}>
                   De los <strong>{fmtCLP(ev.apertura.ventaEstimadaMes)}</strong> mensuales que capturaría el sitio,{" "}
-                  <strong>{fmtCLP(ev.apertura.origen.propia)} ({fmtPct(ev.apertura.pctDesdePropias)})</strong> saldrían de tiendas {CADENA_CLIENTE} existentes,{" "}
-                  {fmtCLP(ev.apertura.origen.otrasCadenas)} de otras cadenas y {fmtCLP(ev.apertura.origen.independientes)} de independientes.
+                  {red ? <>
+                    <strong>{fmtCLP(ev.apertura.origen.propia)} ({fmtPct(ev.apertura.pctDesdePropias)})</strong> saldrían de tiendas {marcaEv} existentes,{" "}
+                    {fmtCLP(ev.apertura.origen.otrasCadenas)} de otras cadenas y {fmtCLP(ev.apertura.origen.independientes)} de independientes.
+                  </> : <>
+                    {fmtCLP(ev.apertura.origen.otrasCadenas)} saldrían de cadenas y {fmtCLP(ev.apertura.origen.independientes)} de otras independientes.
+                  </>}
                   La demanda de la zona no crece con la apertura: el sitio se lleva lo que pierden sus vecinas.
                 </div>
                 {lambdasDisponibles(insumosVentas!.modelo).length > 1 && (
@@ -557,7 +589,9 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
                       </button>
                     ))}
                     <Ayuda>
-                      Cuánto se queda el cliente con su marca. Con <b>1</b> el modelo no ve marcas: una {CADENA_CLIENTE} nueva le quita a cada vecina en proporción a su cercanía, sea de la cadena que sea. Con un λ <b>menor</b>, quien ya compra en {CADENA_CLIENTE} se cambia a la nueva {CADENA_CLIENTE} antes que quien compra en otra cadena: sube la canibalización propia. Es un supuesto, todavía sin calibrar con ventas por local; cada valor tiene su atractivo recalibrado contra el SII.
+                      Cuánto se queda el cliente con su marca. Con <b>1</b> el modelo no ve marcas: {unaMarca} nueva le quita a cada vecina en proporción a su cercanía, sea de la cadena que sea. {red
+                        ? <>Con un λ <b>menor</b>, quien ya compra en {marcaEv} se cambia a la nueva {marcaEv} antes que quien compra en otra cadena: sube la canibalización propia.</>
+                        : <>Con un λ <b>menor</b>, el cliente de una cadena se queda más en su cadena: a un local independiente le cuesta más quitárselo.</>} Es un supuesto, todavía sin calibrar con ventas por local; cada valor tiene su atractivo recalibrado contra el SII.
                     </Ayuda>
                   </div>
                 )}
@@ -585,7 +619,9 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
                     </tbody>
                   </table>
                 ) : (
-                  <p style={{ fontSize: 11.5, color: "#5D6880" }}>Ninguna tienda {CADENA_CLIENTE} pierde venta con este sitio — canibalización nula.</p>
+                  <p style={{ fontSize: 11.5, color: "#5D6880" }}>{red
+                    ? <>Ninguna tienda {marcaEv} pierde venta con este sitio — canibalización nula.</>
+                    : <>Un local independiente no tiene red propia que canibalizar.</>}</p>
                 )}
                 <p style={{ fontSize: 10, color: "#8A92A3", marginTop: 6 }}>
                   * Venta estimada, no reportada por la cadena: demanda de farmacia por hexágono (Censo 2024 × gasto de la IX EPF por grupo socioeconómico, más flujo DTPM en el Gran Santiago), repartida entre las farmacias por distancia (β = {ev.apertura.modelo.beta}, radio {ev.apertura.modelo.radio_m / 1000} km) y atractivo de cada cadena calibrado con las ventas del rubro en el SII. El cliente elige primero la marca y después el local, con lealtad a la marca λ = {(ev.apertura.modelo.lambda_marca ?? 1).toLocaleString("es-CL")} (supuesto, sin calibrar con ventas por local). Corte {ev.apertura.modelo.fecha_corte}.

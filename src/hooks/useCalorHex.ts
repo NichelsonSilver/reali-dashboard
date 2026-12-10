@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FeatureCollection, Polygon } from "geojson";
-import { Farmacia } from "../types";
+import { CadenaFarmaceutica, Farmacia } from "../types";
 import { CADENA_CLIENTE } from "../constants";
 import { CLASES_SCORE } from "../utils/scoring";
 import { useModeloVentas } from "./useModeloVentas";
@@ -25,10 +25,10 @@ export interface PropsCeldaCalor {
 }
 
 // El score de las celdas no depende de los filtros del panel: se calcula una
-// vez por sesión con todas las farmacias de punto confiable.
-let cacheScore: { farmacias: Farmacia[]; res: Promise<Map<string, ScoreCelda>> } | null = null;
+// vez por sesión y por marca evaluada, con todas las farmacias de punto confiable.
+const cacheScore = new Map<CadenaFarmaceutica, { farmacias: Farmacia[]; res: Promise<Map<string, ScoreCelda>> }>();
 
-export function useCalorHex(modo: ModoCalor | null, farmacias: Farmacia[]) {
+export function useCalorHex(modo: ModoCalor | null, farmacias: Farmacia[], cadena: CadenaFarmaceutica = CADENA_CLIENTE) {
   const activo = modo !== null;
   // la capa de paso también lo usa: su "qué mirar" cruza el flujo con el score
   const conScore = modo === "score" || modo === "paso";
@@ -40,15 +40,18 @@ export function useCalorHex(modo: ModoCalor | null, farmacias: Farmacia[]) {
   useEffect(() => {
     if (!conScore || !insumos || !capaNSE || farmacias.length === 0) return;
     let vivo = true;
-    if (!cacheScore || cacheScore.farmacias !== farmacias) {
-      const res = scorePorHex(farmacias, capaNSE, insumos, CADENA_CLIENTE, (hechas, total) => {
+    setScores(null);
+    let c = cacheScore.get(cadena);
+    if (!c || c.farmacias !== farmacias) {
+      const res = scorePorHex(farmacias, capaNSE, insumos, cadena, (hechas, total) => {
         if (vivo) setProgreso({ hechas, total });
       });
-      cacheScore = { farmacias, res };
+      c = { farmacias, res };
+      cacheScore.set(cadena, c);
     }
-    cacheScore.res.then((m) => { if (vivo) { setScores(m); setProgreso(null); } });
+    c.res.then((m) => { if (vivo) { setScores(m); setProgreso(null); } });
     return () => { vivo = false; };
-  }, [conScore, insumos, capaNSE, farmacias]);
+  }, [conScore, insumos, capaNSE, farmacias, cadena]);
 
   const poligonos = useMemo(() => (insumos ? poligonosHex(insumos.zonas) : null), [insumos]);
 

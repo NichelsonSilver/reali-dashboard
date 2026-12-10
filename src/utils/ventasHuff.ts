@@ -18,6 +18,7 @@
 
 import { Farmacia, ZonaDemanda, DemandaRural, ModeloVentas } from "../types";
 import { Punto, haversineM } from "./territorio";
+import { tieneRed } from "../constants";
 
 export interface Tienda {
   id: string;
@@ -38,6 +39,22 @@ export function nidoDe(f: Pick<Farmacia, "id" | "cadena" | "tipo">): string {
 export function lambdasDisponibles(m: ModeloVentas): number[] {
   const l = Object.keys(m.atractivo_por_lambda ?? {}).map(Number).filter(Number.isFinite);
   return l.length ? l.sort((a, b) => b - a) : [m.lambda_marca ?? 1];
+}
+
+/**
+ * Venta que satura el score de un sitio de esta marca: la de un local p75 de
+ * la marca (exportar_modelo_app.py). Sin el dato (un modelo viejo), la p75 de
+ * las ventas `base` de la marca entre las farmacias cargadas.
+ */
+export function referenciaVenta(
+  m: ModeloVentas, cadena: Farmacia["cadena"], farmacias?: Farmacia[], base?: Map<string, number>,
+): number {
+  const r = m.venta_referencia_cadena?.[cadena];
+  if (r && r > 0) return r;
+  if (!farmacias || !base) return 0;
+  const v = farmacias.filter((f) => f.cadena === cadena && base.has(f.id))
+    .map((f) => base.get(f.id)!).sort((a, b) => a - b);
+  return v.length ? v[Math.floor(0.75 * (v.length - 1))] : 0;
 }
 
 /** El modelo con otro λ y el atractivo calibrado para ese λ. */
@@ -233,7 +250,7 @@ export function simularApertura(
   }
   const candidato: Tienda = { id: "__sitio__", lat: sitio.lat, lon: sitio.lon, cod_comuna: cut,
     atractivo: atractivoDe({ cadena, formato }, m),
-    nido: cadena === "Independiente" || cadena === "Otra" ? "i:__sitio__" : cadena };
+    nido: tieneRed(cadena) ? cadena : "i:__sitio__" };
 
   const antes = repartir(afectadas, tiendas, m);
   const despues = repartir(afectadas, [...tiendas, candidato], m);
@@ -258,7 +275,8 @@ export function simularApertura(
   impactos.sort((a, b) => (b.ventaAntes - b.ventaDespues) - (a.ventaAntes - a.ventaDespues));
 
   const perdida = (t: ImpactoTienda) => t.ventaAntes - t.ventaDespues;
-  const esPropia = (t: ImpactoTienda) => t.farmacia.cadena === cadena;
+  // una independiente no tiene red: las otras independientes son competencia
+  const esPropia = (t: ImpactoTienda) => tieneRed(cadena) && t.farmacia.cadena === cadena;
   const esIndep = (t: ImpactoTienda) => t.farmacia.tipo !== "cadena" && !esPropia(t);
   const origen = {
     propia: impactos.filter(esPropia).reduce((s, t) => s + perdida(t), 0),

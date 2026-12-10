@@ -14,8 +14,9 @@ import { CadenaFarmaceutica, DemandaRural, Farmacia, ModeloVentas, ZonaDemanda }
 import { CapaNSE, Punto, calcularVectorSitio, haversineM } from "./territorio";
 import { rasgosDesdeVector } from "./analogos";
 import { InsumosVentas } from "../hooks/useModeloVentas";
-import { Grilla, atractivoDe, demandaEnRadio, tiendasDe } from "./ventasHuff";
+import { Grilla, atractivoDe, referenciaVenta, tiendasDe } from "./ventasHuff";
 import { ScoreSitio, calcularScore } from "./scoring";
+import { tieneRed } from "../constants";
 
 // ── Geometría ────────────────────────────────────────────────────────────────
 // Los CSV traen el centro de cada celda, no su borde. En un área chica la
@@ -176,10 +177,10 @@ export function preparaAperturas(
   formato: Farmacia["formato"] = "farmacia",
 ): (sitio: Punto) => AperturaRapida {
   const { tiendas, farmacias: compiten } = tiendasDe(farmacias, m);
-  const propia = compiten.map((f) => f.cadena === cadena);
+  const propia = compiten.map((f) => tieneRed(cadena) && f.cadena === cadena);
   const peso = (d: number, atr: number) => atr / Math.max(d, m.piso_m) ** m.beta;
   const lam = m.lambda_marca ?? 1;
-  const nidoCand = cadena === "Independiente" || cadena === "Otra" ? "i:__sitio__" : cadena;
+  const nidoCand = tieneRed(cadena) ? cadena : "i:__sitio__";
   const grillaT = new Grilla(tiendas, m.radio_m);
 
   // Por hexágono: W y W_p de las tiendas en el radio; sin ninguna, el
@@ -278,7 +279,8 @@ export async function scorePorHex(
 ): Promise<Map<string, ScoreCelda>> {
   const { modelo, zonas, rural } = insumos;
   const abrir = preparaAperturas(farmacias, zonas, rural, modelo, cadena);
-  const demanda1km = demandaEnRadio(zonas, 1000);
+  const referencia = referenciaVenta(modelo, cadena);
+  const conRed = tieneRed(cadena);
   const out = new Map<string, ScoreCelda>();
   const TANDA = 200;
   for (let i = 0; i < zonas.length; i += TANDA) {
@@ -287,7 +289,7 @@ export async function scorePorHex(
       const apertura = abrir(centro);
       if (!(apertura.ventaEstimadaMes > 0)) continue;
       const rasgos = rasgosDesdeVector(calcularVectorSitio(centro, farmacias, capaNSE, null), cadena);
-      out.set(z.h3, { score: calcularScore(rasgos, demanda1km(centro), apertura), apertura });
+      out.set(z.h3, { score: calcularScore(rasgos, apertura, referencia, conRed), apertura });
     }
     onProgreso?.(Math.min(i + TANDA, zonas.length), zonas.length);
     await new Promise((r) => setTimeout(r, 0));
