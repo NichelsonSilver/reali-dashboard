@@ -25,8 +25,8 @@ export interface Farmacia {
    */
   coord_dudosa?: boolean;
   /**
-   * activa | cerrada_temporal. Temporal = #close de MINSAL, cerrada en el
-   * registro o ausente de la fuente hace < 3 meses: se dibuja y se cuenta,
+   * activa | cerrada_temporal. Temporal = cerrada en el registro de
+   * decisiones o ausente de la fuente hace < 3 meses: se dibuja y se cuenta,
    * marcada. A los 3 meses pasa a cerrada y deja de publicarse.
    */
   estado?: EstadoLocal;

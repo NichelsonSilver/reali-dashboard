@@ -5,6 +5,7 @@
 import type { Feature, FeatureCollection, Polygon, MultiPolygon, Position } from "geojson";
 import { Farmacia, CadenaFarmaceutica } from "../types";
 import type { Manzanas } from "../hooks/useGeoCapas";
+import { compite } from "./coordenadas";
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -56,7 +57,7 @@ export interface VectorSitio {
   radios: AnalisisRadio[];    // análisis a 300 / 500 / 1000 m
   mixNSE: Record<GrupoNSE, number>; // share de hogares por grupo en 1 km (suma 1)
   hogares1km: number;         // hogares estimados en 1 km (desde UVs)
-  cercanas: CompetidorCercano[]; // todas las farmacias a ≤ 1 km, ordenadas
+  cercanas: CompetidorCercano[]; // farmacias que compiten a ≤ 1 km, ordenadas
   masCercanaPorCadena: Partial<Record<CadenaFarmaceutica, CompetidorCercano>>;
 }
 
@@ -275,7 +276,8 @@ export function calcularVectorSitio(
   capaNSE: CapaNSE | null,
   manzanas: Manzanas | null,
 ): VectorSitio {
-  const cercanas = farmaciasEnRadio(farmacias, centro, Math.max(...RADIOS_M));
+  // solo la competencia: una farmacia municipal vecina no es un rival
+  const cercanas = farmaciasEnRadio(farmacias.filter(compite), centro, Math.max(...RADIOS_M));
 
   const masCercanaPorCadena: Partial<Record<CadenaFarmaceutica, CompetidorCercano>> = {};
   for (const c of cercanas) {

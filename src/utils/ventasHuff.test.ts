@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Farmacia, CadenaFarmaceutica, ModeloVentas, ZonaDemanda } from "../types";
-import { Punto } from "./territorio";
+import { Punto, calcularVectorSitio } from "./territorio";
 import { atractivoDe, cuotasHuff, repartir, simularApertura, ventasBase } from "./ventasHuff";
 
 const M: ModeloVentas = {
@@ -110,5 +110,20 @@ describe("conLambda", () => {
       atractivo_por_lambda: { "1.0": { "Cruz Verde": 7 }, "0.7": { "Cruz Verde": 25 } } } as never;
     expect(conLambda(m, 1).atractivo_cadena["Cruz Verde"]).toBe(7);
     expect(conLambda(m, 1).lambda_marca).toBe(1);
+  });
+});
+
+describe("institucionales (tipo otra)", () => {
+  const municipal = farmacia("muni", "Otra", aKm(0.1), "otra");
+  it("no captan venta ni cambian la de las demás", () => {
+    const sin = ventasBase(FARMACIAS, ZONAS, [], M);
+    const con = ventasBase([...FARMACIAS, municipal], ZONAS, [], M);
+    expect(con.has("muni")).toBe(false);
+    expect([...con]).toEqual([...sin]);
+  });
+  it("no cuentan como competencia en el vector del sitio", () => {
+    const v = calcularVectorSitio(SITIO, [...FARMACIAS, municipal], null, null);
+    expect(v.cercanas.map((c) => c.farmacia.id)).not.toContain("muni");
+    expect(v.cercanas.length).toBeGreaterThan(0);
   });
 });

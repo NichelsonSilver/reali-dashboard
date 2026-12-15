@@ -123,6 +123,8 @@ def main():
 
     mov, archivos = cargar(args.entradas)
     mov = sin_fuera_de_conteo(mov, args.entradas)
+    # Un almacén farmacéutico no es una farmacia (ver exportar_farmacias_app).
+    mov = mov[mov["formato"] != "almacen"]
     problemas = verificar(mov)
     if problemas:
         for p in problemas:

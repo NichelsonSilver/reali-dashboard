@@ -14,6 +14,16 @@ export function conCoordConfiable<T extends Pick<Farmacia, "coord_dudosa">>(fs: 
 }
 
 /**
+ * ¿El local compite por la venta? Los institucionales (`tipo` = otra:
+ * municipales, ligas, Coopercarab, clínicas) se muestran y se cuentan como
+ * acceso, pero no entran al modelo de ventas ni al score (decidido 2026-12).
+ * Misma regla que `cargar_tiendas` en SCRAPER/TERRITORIO/ventas_estimadas.py.
+ */
+export function compite(f: Pick<Farmacia, "tipo">): boolean {
+  return f.tipo !== "otra";
+}
+
+/**
  * Locales de las capas de bencineras y conveniencia que se pueden dibujar:
  * punto confiable y presente. La CNE publica alguna estación sin coordenada;
  * se cuenta en la capa, pero no tiene dónde ir en el mapa.

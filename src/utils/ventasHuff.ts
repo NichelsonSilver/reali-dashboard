@@ -19,6 +19,7 @@
 import { Farmacia, ZonaDemanda, DemandaRural, ModeloVentas } from "../types";
 import { Punto, haversineM } from "./territorio";
 import { tieneRed } from "../constants";
+import { compite } from "./coordenadas";
 
 export interface Tienda {
   id: string;
@@ -185,9 +186,9 @@ export function repartirRural(tiendas: Tienda[], rural: DemandaRural[]): number[
   );
 }
 
-/** Farmacias que compiten: activas (las coord dudosas ya vienen filtradas por la página). */
+/** Farmacias que compiten: activas y comerciales (las coord dudosas ya vienen filtradas por la página). */
 export function tiendasDe(farmacias: Farmacia[], m: ModeloVentas): { tiendas: Tienda[]; farmacias: Farmacia[] } {
-  const compiten = farmacias.filter((f) => (f.estado ?? "activa") === "activa" && Number.isFinite(f.lat));
+  const compiten = farmacias.filter((f) => compite(f) && (f.estado ?? "activa") === "activa" && Number.isFinite(f.lat));
   return {
     farmacias: compiten,
     tiendas: compiten.map((f) => ({ id: f.id, lat: f.lat, lon: f.lon, atractivo: atractivoDe(f, m), cod_comuna: f.cod_comuna, nido: nidoDe(f) })),

@@ -42,6 +42,11 @@ if hasattr(sys.stdout, "reconfigure"):
 
 RAIZ = Path(__file__).resolve().parents[1]
 SALIDA_DEFECTO = RAIZ / "datos_maestros" / "farmacias.csv"
+# Los almacenes farmacéuticos van en archivo propio y con el mismo esquema: no
+# son farmacias, y en farmacias.csv los sumaría cada conteo que lo lee (KPIs,
+# entorno por hexágono, contenido). Todavía no llegan a la app.
+SALIDA_ALMACENES = "almacenes.csv"
+FORMATO_ALMACEN = "almacen"
 
 # Esquema que consume src/hooks/useFarmacias.ts. Cambiarlo obliga a tocar
 # src/types.ts en el mismo commit.
@@ -195,6 +200,10 @@ def exportar(maestro_path, salida, solo_verificar=False):
               f"({int(fuera.sum())} cerradas, duplicadas o reemplazadas no se publican)")
         maestro = maestro[~fuera]
 
+    es_almacen = maestro["formato"].eq(FORMATO_ALMACEN)
+    almacenes, maestro = traducir(maestro[es_almacen]), maestro[~es_almacen]
+    print(f"  → almacenes farmacéuticos: {len(almacenes)} (aparte, no son farmacias)")
+
     df = traducir(maestro)
     problemas, avisos = validar(df, maestro)
 
@@ -224,6 +233,10 @@ def exportar(maestro_path, salida, solo_verificar=False):
     salida.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(salida, index=False, encoding="utf-8")
     print(f"  ✓ Escrito → {salida} ({len(df)} filas)")
+    if len(almacenes):
+        ruta = salida.with_name(SALIDA_ALMACENES)
+        almacenes.to_csv(ruta, index=False, encoding="utf-8")
+        print(f"  ✓ Escrito → {ruta} ({len(almacenes)} filas)")
     print("  Siguiente: python tools/generar_demo.py  (recorta la muestra publicable)")
     return df, problemas
 
