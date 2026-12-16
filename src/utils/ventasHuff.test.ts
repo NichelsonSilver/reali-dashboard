@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Farmacia, CadenaFarmaceutica, ModeloVentas, ZonaDemanda } from "../types";
 import { Punto, calcularVectorSitio } from "./territorio";
-import { atractivoDe, cuotasHuff, repartir, simularApertura, ventasBase } from "./ventasHuff";
+import { atractivoDe, atractivoEn, cuotasHuff, repartir, simularApertura, ventasBase } from "./ventasHuff";
 
 const M: ModeloVentas = {
   fecha_corte: "2026-10", uf: 41_000, factor_sii: 1.8, alfa: 0.3, beta: 2, piso_m: 100,
@@ -46,6 +46,34 @@ describe("atractivoDe", () => {
     expect(atractivoDe({ cadena: "Cruz Verde", formato: "farmacia" }, M)).toBe(8);
     expect(atractivoDe({ cadena: "Independiente", formato: "farmacia" }, M)).toBe(1);
     expect(atractivoDe({ cadena: "Maicao", formato: "perfumeria" }, M)).toBeCloseTo(0.3);
+  });
+});
+
+describe("eje comercial en el Huff", () => {
+  // el eje vale 1 al norte del sitio y 0 al sur
+  const conLugar: ModeloVentas = { ...M, gamma_eje: 2, valorEje: (p) => (p.lat > SITIO.lat + 1e-6 ? 1 : 0) };
+  it("el mismo local atrae (1 + γ) veces más en un eje completo", () => {
+    const cv = { cadena: "Cruz Verde" as const, formato: "farmacia" as const };
+    expect(atractivoEn(cv, aKm(-0.5), conLugar)).toBe(8);
+    expect(atractivoEn(cv, aKm(0.3), conLugar)).toBe(24);
+    expect(atractivoEn(cv, aKm(0.3), M)).toBe(8); // un modelo sin γ no cambia
+  });
+  it("falta el eje: falla, no reparte como si no hubiera anclas", () => {
+    expect(() => ventasBase(FARMACIAS, ZONAS, [], { ...M, gamma_eje: 2 })).toThrow(/anclas/);
+  });
+  it("un sitio en el eje vende más, y sigue cuadrando con lo que pierden las vecinas", () => {
+    const abrir = (m: ModeloVentas) =>
+      simularApertura(aKm(0.1), "Cruz Verde", FARMACIAS, ZONAS, [], m, ventasBase(FARMACIAS, ZONAS, [], m));
+    const soloSitio: ModeloVentas = { ...conLugar, valorEje: (p) => (p.lat === aKm(0.1).lat ? 1 : 0) };
+    const sin = abrir(M), con = abrir(soloSitio);
+    expect(con.ventaEstimadaMes).toBeGreaterThan(sin.ventaEstimadaMes);
+    expect(con.origen.propia).toBeGreaterThan(sin.origen.propia);
+    expect(con.conservacion).toBeCloseTo(1);
+  });
+  it("una tienda propia en un eje retiene mejor su venta", () => {
+    const pierde = (m: ModeloVentas) =>
+      simularApertura(SITIO, "Cruz Verde", FARMACIAS, ZONAS, [], m, ventasBase(FARMACIAS, ZONAS, [], m)).propias[0].pctCanibalizado;
+    expect(pierde(conLugar)).toBeLessThan(pierde(M));
   });
 });
 

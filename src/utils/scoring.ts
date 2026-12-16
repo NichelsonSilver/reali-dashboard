@@ -1,9 +1,10 @@
-// Motor de scoring de sitios: combina demanda, calidad socioeconómica,
-// presión competitiva y canibalización en un score 0-100 con desglose por
+// Motor de scoring de sitios: combina venta incremental, calidad
+// socioeconómica, eje comercial y canibalización en un score 0-100 con desglose por
 // componente (el desglose es lo que el analista de expansión defiende ante
 // el comité — el número solo no basta).
 
 import { RasgosSitio } from "./analogos";
+import { ANCLAS_SATURA, NOMBRE_ANCLA, RADIO_EJE_M, TipoAncla, valorEje } from "./ejeComercial";
 
 // Lo que el score lee de la apertura simulada (ventasHuff.simularApertura o
 // calorHex.preparaAperturas): cuánto vende el sitio y qué parte de eso se le
@@ -19,18 +20,24 @@ export interface AperturaScore {
 // competencia (el atractivo de las vecinas). Canibalizar pesa aparte porque
 // además de restar venta debilita tiendas que ya pagan arriendo. Calibrables
 // cuando existan ventas reales (regresión sobre análogos).
+//
+// Las farmacias vecinas ya no restan aparte (hasta 2026-12 pesaban 15%): el
+// Huff ya les descuenta su parte de la venta, así que se castigaba dos veces,
+// y las cadenas abren justamente donde hay otras farmacias. El eje comercial
+// ocupa su lugar, con poco peso: la mayor parte de su efecto entra por la
+// venta, porque el Huff también lo usa (`gamma_eje`).
 
 export interface PesosScoring {
   ventaIncremental: number;
   calidadNSE: number;
-  competencia: number;
+  ejeComercial: number;
   canibalizacion: number;
 }
 
 export const PESOS_DEFAULT: PesosScoring = {
-  ventaIncremental: 0.45,
-  calidadNSE: 0.15,
-  competencia: 0.15,
+  ventaIncremental: 0.55,
+  calidadNSE: 0.1,
+  ejeComercial: 0.1,
   canibalizacion: 0.25,
 };
 
@@ -76,6 +83,7 @@ const millones = (clp: number) =>
 // ── Cálculo ──────────────────────────────────────────────────────────────────
 
 /**
+ * `anclas`: los tipos de ancla a 300 m del sitio (`ejeComercial.preparaEje`).
  * `referenciaMes`: la venta que satura el componente de venta incremental, la
  * de un local p75 de la marca evaluada (`modelo_ventas.json`,
  * `venta_referencia_cadena`). `conRed` = false para una independiente: no
@@ -91,6 +99,7 @@ const millones = (clp: number) =>
 export function calcularScore(
   rasgos: RasgosSitio,
   apertura: AperturaScore,
+  anclas: TipoAncla[],
   referenciaMes: number,
   conRed = true,
   pesos: PesosScoring = PESOS_DEFAULT,
@@ -104,8 +113,7 @@ export function calcularScore(
   const calidadNSE =
     rasgos.pctNSEAlto * 1 + rasgos.pctNSEMedio * 0.6 + rasgos.pctNSEBajo * 0.3;
 
-  // Presión competitiva: 10+ farmacias de otras marcas a 500 m saturan.
-  const competencia = 1 - Math.min(rasgos.competidores500 / 10, 1);
+  const eje = valorEje(anclas);
 
   const canib = 1 - Math.min(pctCanib / CANIBALIZACION_ANULA, 1);
 
@@ -125,10 +133,12 @@ export function calcularScore(
       detalle: `${Math.round(rasgos.pctNSEAlto * 100)}% NSE alto · ${Math.round(rasgos.pctNSEMedio * 100)}% medio · ${Math.round(rasgos.pctNSEBajo * 100)}% bajo`,
     },
     {
-      nombre: "Competencia",
-      valor: competencia,
-      peso: pesos.competencia,
-      detalle: `${rasgos.competidores500} farmacias de otras marcas a 500 m`,
+      nombre: "Eje comercial",
+      valor: eje,
+      peso: pesos.ejeComercial,
+      detalle: anclas.length > 0
+        ? `${anclas.map((a) => NOMBRE_ANCLA[a]).join(", ")} a ${RADIO_EJE_M} m · satura con ${ANCLAS_SATURA} tipos`
+        : `sin anclas comerciales a ${RADIO_EJE_M} m`,
     },
   ];
   if (conRed) {

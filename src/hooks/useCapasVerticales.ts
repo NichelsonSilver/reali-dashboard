@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Papa from "papaparse";
+import { Ancla, TIPOS_ANCLA, anclasDeFilas } from "../utils/ejeComercial";
 import {
   Bencinera, EstadoLocal, Ferreteria, FormatoBencinera, FormatoConveniencia,
   FormatoFerreteria, FormatoMascotas, MarcaConveniencia, MarcaFerreteria, MarcaMascotas,
@@ -29,6 +30,26 @@ type Capa = keyof typeof CARGAS;
 const cache = new Map<Capa, Promise<string>>();
 
 type Fila = Record<string, string>;
+
+function pedir(capa: Capa): Promise<string> {
+  let p = cache.get(capa);
+  if (!p) {
+    p = CARGAS[capa]();
+    p.catch(() => cache.delete(capa)); // un fallo de red se puede reintentar
+    cache.set(capa, p);
+  }
+  return p;
+}
+
+const filas = (raw: string) => Papa.parse<Fila>(raw, { header: true, skipEmptyLines: true }).data;
+
+/** Anclas del componente "Eje comercial" del score. Comparte la descarga con las capas del mapa. */
+export async function cargarAnclas(): Promise<Ancla[]> {
+  const porTipo = await Promise.all(
+    TIPOS_ANCLA.map(async (t) => anclasDeFilas(t, filas(await pedir(t)))),
+  );
+  return porTipo.flat();
+}
 
 const texto = (v?: string) => v?.trim() || undefined;
 // lat/lon vacíos quedan en NaN: el local se cuenta, la capa no lo dibuja.
@@ -137,12 +158,10 @@ function useCapa<T>(capa: Capa, activa: boolean, parse: (r: Fila) => T) {
   useEffect(() => {
     if (!activa || datos) return;
     let cancelado = false;
-    if (!cache.has(capa)) cache.set(capa, CARGAS[capa]());
     setLoading(true);
-    cache.get(capa)!
+    pedir(capa)
       .then((raw) => {
-        const { data } = Papa.parse<Fila>(raw, { header: true, skipEmptyLines: true });
-        if (!cancelado) setDatos(data.map(parse));
+        if (!cancelado) setDatos(filas(raw).map(parse));
       })
       .catch((e) => { if (!cancelado) setError(e instanceof Error ? e.message : `Error al cargar ${capa}`); })
       .finally(() => { if (!cancelado) setLoading(false); });

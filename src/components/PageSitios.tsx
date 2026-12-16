@@ -239,7 +239,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
           // comuna y su venta no dice nada del sitio: tampoco hay referencia
           if (apertura) prediccion = predecirVenta(seleccionarAnalogos(rasgos, pool, 5));
         }
-        const score = apertura ? calcularScore(rasgos, apertura, referencia, tieneRed(cad)) : null;
+        const score = apertura && insumosVentas ? calcularScore(rasgos, apertura, insumosVentas.eje(centro), referencia, tieneRed(cad)) : null;
         setEvaluacion({ sitio, cadena: cad, vector, rasgos, prediccion, apertura, score });
         setEstado("listo");
       } catch (e) {
@@ -624,7 +624,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
                     : <>Un local independiente no tiene red propia que canibalizar.</>}</p>
                 )}
                 <p style={{ fontSize: 10, color: "#8A92A3", marginTop: 6 }}>
-                  * Venta estimada, no reportada por la cadena: demanda de farmacia por hexágono (Censo 2024 × gasto de la IX EPF por grupo socioeconómico, más flujo DTPM en el Gran Santiago), repartida entre las farmacias por distancia (β = {ev.apertura.modelo.beta}, radio {ev.apertura.modelo.radio_m / 1000} km) y atractivo de cada cadena calibrado con las ventas del rubro en el SII. El cliente elige primero la marca y después el local, con lealtad a la marca λ = {(ev.apertura.modelo.lambda_marca ?? 1).toLocaleString("es-CL")} (supuesto, sin calibrar con ventas por local). Corte {ev.apertura.modelo.fecha_corte}.
+                  * Venta estimada, no reportada por la cadena: demanda de farmacia por hexágono (Censo 2024 × gasto de la IX EPF por grupo socioeconómico, más flujo DTPM en el Gran Santiago), repartida entre las farmacias por distancia (β = {ev.apertura.modelo.beta}, radio {ev.apertura.modelo.radio_m / 1000} km) y atractivo de cada cadena calibrado con las ventas del rubro en el SII.{ev.apertura.modelo.gamma_eje ? <> Un local rodeado de anclas comerciales (supermercado, banco, centro médico…) atrae hasta {(1 + ev.apertura.modelo.gamma_eje).toLocaleString("es-CL")} veces más que sin ellas (supuesto, sin calibrar con ventas por local).</> : null} El cliente elige primero la marca y después el local, con lealtad a la marca λ = {(ev.apertura.modelo.lambda_marca ?? 1).toLocaleString("es-CL")} (supuesto, sin calibrar con ventas por local). Corte {ev.apertura.modelo.fecha_corte}.
                 </p>
               </>
             ) : (
@@ -667,7 +667,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
 
           {/* Pie */}
           <div style={{ marginTop: 24, paddingTop: 10, borderTop: "1px solid #E3DFD3", fontSize: 9.5, color: "#8A92A3", lineHeight: 1.5 }}>
-            Fuentes: registro nacional de farmacias MINSAL · Censo 2024 (INE) · NSE estimado por unidad vecinal: tramos del Registro Social de Hogares (bidat.gob.cl) calibrados al GSE AIM Chile 2023 por comuna · venta estimada: IX Encuesta de Presupuestos Familiares (INE), subidas DTPM, ventas del rubro y casas matrices (SII) · imagen satelital Esri World Imagery · geocodificación OpenStreetMap/Nominatim.
+            Fuentes: registro nacional de farmacias MINSAL · Censo 2024 (INE) · NSE estimado por unidad vecinal: tramos del Registro Social de Hogares (bidat.gob.cl) calibrados al GSE AIM Chile 2023 por comuna · venta estimada: IX Encuesta de Presupuestos Familiares (INE), subidas DTPM, ventas del rubro y casas matrices (SII) · anclas comerciales: buscadores de cada cadena, Bencina en Línea (CNE), sucursales bancarias (SII y Google Maps) y establecimientos de salud (DEIS) · imagen satelital Esri World Imagery · geocodificación OpenStreetMap/Nominatim.
             Documento generado por REALI (realidata.cl). Población y hogares por manzana disponibles solo en Región Metropolitana.
           </div>
         </div>

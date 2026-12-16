@@ -12,6 +12,11 @@
 // calibrado (`atractivo_por_lambda`), así que cambiarlo no mueve el total
 // de cada cadena contra el SII, solo de dónde sale la venta de un sitio.
 //
+// El lugar también atrae (`gamma_eje`): un local con supermercado, banco u
+// otras anclas a 300 m pesa más que el mismo local sin ellas. Vale para el
+// candidato y para las vecinas, así que mueve la venta y la canibalización a
+// la vez, con la misma información que lee el score.
+//
 // El navegador usa un radio en metros donde el pipeline usa 12 anillos H3:
 // las ventas base difieren un poco de las del CSV privado, pero dentro de
 // la app todo sale del mismo cálculo. La demanda no crece con una apertura.
@@ -73,6 +78,15 @@ export function atractivoDe(
   m: Pick<ModeloVentas, "atractivo_cadena" | "atractivo_formato">,
 ): number {
   return (m.atractivo_cadena[f.cadena] ?? 1) * (m.atractivo_formato[f.formato] ?? 1);
+}
+
+/** Atractivo del local en su punto: el de la marca por el del lugar. */
+export function atractivoEn(f: Pick<Farmacia, "cadena" | "formato">, p: Punto, m: ModeloVentas): number {
+  const marca = atractivoDe(f, m);
+  if (!m.gamma_eje) return marca;
+  // los atractivos de marca se calibraron con el eje: sin él la venta saldría mal en silencio
+  if (!m.valorEje) throw new Error("El modelo de ventas necesita las anclas comerciales (conEje)");
+  return marca * (1 + m.gamma_eje * m.valorEje(p));
 }
 
 /**
@@ -191,7 +205,7 @@ export function tiendasDe(farmacias: Farmacia[], m: ModeloVentas): { tiendas: Ti
   const compiten = farmacias.filter((f) => compite(f) && (f.estado ?? "activa") === "activa" && Number.isFinite(f.lat));
   return {
     farmacias: compiten,
-    tiendas: compiten.map((f) => ({ id: f.id, lat: f.lat, lon: f.lon, atractivo: atractivoDe(f, m), cod_comuna: f.cod_comuna, nido: nidoDe(f) })),
+    tiendas: compiten.map((f) => ({ id: f.id, lat: f.lat, lon: f.lon, atractivo: atractivoEn(f, f, m), cod_comuna: f.cod_comuna, nido: nidoDe(f) })),
   };
 }
 
@@ -250,7 +264,7 @@ export function simularApertura(
     if (d < mejor) { mejor = d; cut = z.cod_comuna; }
   }
   const candidato: Tienda = { id: "__sitio__", lat: sitio.lat, lon: sitio.lon, cod_comuna: cut,
-    atractivo: atractivoDe({ cadena, formato }, m),
+    atractivo: atractivoEn({ cadena, formato }, sitio, m),
     nido: tieneRed(cadena) ? cadena : "i:__sitio__" };
 
   const antes = repartir(afectadas, tiendas, m);

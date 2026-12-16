@@ -512,6 +512,10 @@ export interface ModeloVentas {
   atractivo_cadena: Record<string, number>;
   /** Lealtad a la marca del Huff anidado (1 = Huff simple). Supuesto, sin calibrar. */
   lambda_marca?: number;
+  /** Atractivo extra de un local en un eje comercial: × (1 + gamma_eje × eje). Supuesto. */
+  gamma_eje?: number;
+  /** Eje comercial (0 a 1) de un punto. No viene en el JSON: lo agrega `conEje` (ejeComercial.ts). */
+  valorEje?: (p: { lat: number; lon: number }) => number;
   /** Atractivo por cadena calibrado con el SII para cada λ que el dosier deja elegir. */
   atractivo_por_lambda?: Record<string, Record<string, number>>;
   /** Venta mensual de un local p75 de cada marca: lo que satura el score de un sitio. */

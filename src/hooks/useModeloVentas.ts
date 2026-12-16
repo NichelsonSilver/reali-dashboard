@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import Papa from "papaparse";
 import { DemandaRural, ModeloVentas, ZonaDemanda } from "../types";
+import { Punto } from "../utils/territorio";
+import { TipoAncla, conEje, preparaEje } from "../utils/ejeComercial";
+import { cargarAnclas } from "./useCapasVerticales";
 
 // Insumos del Huff calibrado (SCRAPER/TERRITORIO/exportar_modelo_app.py,
 // recortados por tools/generar_demo.py). En la demo pública traen solo la
@@ -9,6 +12,8 @@ export interface InsumosVentas {
   modelo: ModeloVentas;
   zonas: ZonaDemanda[];
   rural: DemandaRural[];
+  /** Tipos de ancla a 300 m de un punto: los lee el score; el modelo ya los trae (`valorEje`). */
+  eje: (p: Punto) => TipoAncla[];
 }
 
 let cache: Promise<InsumosVentas> | null = null;
@@ -29,7 +34,11 @@ function cargar(): Promise<InsumosVentas> {
       }),
       csv<ZonaDemanda>("/data/demanda_hex.csv"),
       csv<DemandaRural>("/data/demanda_rural.csv"),
-    ]).then(([modelo, zonas, rural]) => ({ modelo, zonas, rural }));
+      cargarAnclas(),
+    ]).then(([modelo, zonas, rural, anclas]) => {
+      const eje = preparaEje(anclas);
+      return { modelo: conEje(modelo, eje), zonas, rural, eje };
+    });
     cache.catch(() => { cache = null; }); // un fallo de red se puede reintentar
   }
   return cache;

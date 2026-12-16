@@ -918,7 +918,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
                       <> Ahí la demanda promedio es <b className="num">{calor.insight.paso.cruce.veces.toLocaleString("es-CL", { maximumFractionDigits: 1 })}×</b> la de las celdas dormitorio,
                         y el score promedia <b className="num">{Math.round(calor.insight.paso.cruce.scoreDestino)}</b> contra <b className="num">{Math.round(calor.insight.paso.cruce.scoreDormitorio)}</b>
                         {calor.insight.paso.cruce.scoreDestino < calor.insight.paso.cruce.scoreDormitorio && calor.insight.paso.cruce.brecha
-                          ? <>. Lo que más baja a estos destinos es <b>{calor.insight.paso.cruce.brecha.nombre.toLowerCase()}</b> ({calor.insight.paso.cruce.brecha.puntos.toLocaleString("es-CL", { maximumFractionDigits: 1 })} pts){calor.insight.paso.cruce.brecha.nombre === "Competencia" ? ": donde pasa la gente, ya llegaron las farmacias." : "."}</>
+                          ? <>. Lo que más baja a estos destinos es <b>{calor.insight.paso.cruce.brecha.nombre.toLowerCase()}</b> ({calor.insight.paso.cruce.brecha.puntos.toLocaleString("es-CL", { maximumFractionDigits: 1 })} pts).</>
                           : "."}</>
                     )}</>
                 )}

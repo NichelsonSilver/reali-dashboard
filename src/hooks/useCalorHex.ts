@@ -35,12 +35,14 @@ export function useCalorHex(modo: ModoCalor | null, farmacias: Farmacia[], caden
   const { data: insumos, error: errorInsumos } = useModeloVentas(activo);
   const { data: capaNSE, error: errorNSE } = useCapaNSE(conScore);
   const [scores, setScores] = useState<Map<string, ScoreCelda> | null>(null);
+  const [errorScore, setErrorScore] = useState<string | null>(null);
   const [progreso, setProgreso] = useState<{ hechas: number; total: number } | null>(null);
 
   useEffect(() => {
     if (!conScore || !insumos || !capaNSE || farmacias.length === 0) return;
     let vivo = true;
     setScores(null);
+    setErrorScore(null);
     let c = cacheScore.get(cadena);
     if (!c || c.farmacias !== farmacias) {
       const res = scorePorHex(farmacias, capaNSE, insumos, cadena, (hechas, total) => {
@@ -49,7 +51,12 @@ export function useCalorHex(modo: ModoCalor | null, farmacias: Farmacia[], caden
       c = { farmacias, res };
       cacheScore.set(cadena, c);
     }
-    c.res.then((m) => { if (vivo) { setScores(m); setProgreso(null); } });
+    c.res
+      .then((m) => { if (vivo) { setScores(m); setProgreso(null); } })
+      .catch((e) => {
+        cacheScore.delete(cadena);
+        if (vivo) setErrorScore(e instanceof Error ? e.message : "Error al calcular el score");
+      });
     return () => { vivo = false; };
   }, [conScore, insumos, capaNSE, farmacias, cadena]);
 
@@ -110,7 +117,7 @@ export function useCalorHex(modo: ModoCalor | null, farmacias: Farmacia[], caden
     insight,
     modelo: insumos?.modelo ?? null,
     progreso,
-    cargando: activo && !geojson && !errorInsumos && !errorNSE,
-    error: errorInsumos ?? errorNSE,
+    cargando: activo && !geojson && !errorInsumos && !errorNSE && !errorScore,
+    error: errorInsumos ?? errorNSE ?? errorScore,
   };
 }

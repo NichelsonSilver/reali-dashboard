@@ -118,12 +118,12 @@ describe("saldoPaso e insights", () => {
   });
   it("el cruce con el score sale de las celdas", () => {
     const zonas = [z("a", 300, 100), z("b", 70, 100), z("c", 50, 80)];
-    const sc = (score: number, competencia: number) => ({
+    const sc = (score: number, eje: number) => ({
       score: {
         score, clasificacion: "Atractivo",
         componentes: [
           { nombre: "Demanda", valor: 1, peso: 0.4, detalle: "" },
-          { nombre: "Competencia", valor: competencia, peso: 0.15, detalle: "" },
+          { nombre: "Eje comercial", valor: eje, peso: 0.15, detalle: "" },
         ],
       },
       apertura: { ventaEstimadaMes: 1, pctDesdePropias: 0 },
@@ -135,8 +135,8 @@ describe("saldoPaso e insights", () => {
     expect(r.cruce!.scoreDestino).toBe(40);
     expect(r.cruce!.scoreDormitorio).toBe(55);
     expect(r.cruce!.veces).toBeCloseTo(300 / 60);
-    // la demanda no separa (1 y 1); la competencia sí: (0,7 − 0,2) × 15
-    expect(r.cruce!.brecha!.nombre).toBe("Competencia");
+    // la demanda no separa (1 y 1); el eje sí: (0,7 − 0,2) × 15
+    expect(r.cruce!.brecha!.nombre).toBe("Eje comercial");
     expect(r.cruce!.brecha!.puntos).toBeCloseTo(7.5);
     expect(insightDemanda(zonas)!.pctTopQuintil).toBeCloseTo(300 / 420);
   });

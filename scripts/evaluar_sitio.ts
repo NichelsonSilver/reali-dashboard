@@ -17,6 +17,7 @@ import { referenciaVenta, simularApertura, ventasBase } from "../src/utils/venta
 import { CADENAS_EVALUABLES, CADENA_CLIENTE, tieneRed } from "../src/constants";
 import { DemandaRural, ModeloVentas, ZonaDemanda } from "../src/types";
 import { calcularScore } from "../src/utils/scoring";
+import { TIPOS_ANCLA, anclasDeFilas, conEje, preparaEje } from "../src/utils/ejeComercial";
 import { geocodificar } from "../src/utils/geocodificar";
 
 const BASE = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -52,6 +53,13 @@ function cargarFarmacias(): Farmacia[] {
       formato: r.formato as Farmacia["formato"], estado: r.estado as Farmacia["estado"],
       cod_comuna: r.cod_comuna ? parseInt(r.cod_comuna, 10) : undefined,
     }));
+}
+
+function cargarAnclas() {
+  return TIPOS_ANCLA.flatMap((t) => {
+    const raw = readFileSync(ruta(`${t}.csv`, `src/data/${t}.csv`).ruta, "utf-8");
+    return anclasDeFilas(t, Papa.parse<Record<string, string>>(raw, { header: true, skipEmptyLines: true }).data);
+  });
 }
 
 const fmtCLP = (v: number) => `$${(v / 1e6).toFixed(1)} M`;
@@ -114,7 +122,8 @@ async function main() {
   console.log(`Mix NSE 1 km: ${mix || "sin datos"}\n`);
 
   const rm = ruta("modelo_ventas.json", "public/data/modelo_ventas.json");
-  const modelo: ModeloVentas = JSON.parse(readFileSync(rm.ruta, "utf-8"));
+  const eje = preparaEje(cargarAnclas());
+  const modelo: ModeloVentas = conEje(JSON.parse(readFileSync(rm.ruta, "utf-8")), eje);
   const zonas = csv<ZonaDemanda>(ruta("demanda_hex.csv", "public/data/demanda_hex.csv").ruta);
   const rural = csv<DemandaRural>(ruta("demanda_rural.csv", "public/data/demanda_rural.csv").ruta);
   if (rm.muestra) console.warn("⚠  Modelo de ventas con la muestra publicada: demanda solo de Providencia y Ñuñoa.");
@@ -148,7 +157,7 @@ async function main() {
   if (!canib) {
     console.log("\nSCORE: s/d (sin demanda modelada en la zona)");
   } else {
-    const score = calcularScore(rasgos, canib, referenciaVenta(modelo, CADENA, farmacias, base), tieneRed(CADENA));
+    const score = calcularScore(rasgos, canib, eje(centro), referenciaVenta(modelo, CADENA, farmacias, base), tieneRed(CADENA));
     console.log(`\nSCORE: ${score.score}/100 → ${score.clasificacion}`);
     for (const c of score.componentes) {
       console.log(`  ${c.nombre.padEnd(16)} ${fmtPct(c.valor).padStart(4)} × peso ${fmtPct(c.peso).padStart(3)} — ${c.detalle}`);

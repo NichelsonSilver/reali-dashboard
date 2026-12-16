@@ -14,7 +14,7 @@ import { CadenaFarmaceutica, DemandaRural, Farmacia, ModeloVentas, ZonaDemanda }
 import { CapaNSE, Punto, calcularVectorSitio, haversineM } from "./territorio";
 import { rasgosDesdeVector } from "./analogos";
 import { InsumosVentas } from "../hooks/useModeloVentas";
-import { Grilla, atractivoDe, referenciaVenta, tiendasDe } from "./ventasHuff";
+import { Grilla, atractivoEn, referenciaVenta, tiendasDe } from "./ventasHuff";
 import { ScoreSitio, calcularScore } from "./scoring";
 import { tieneRed } from "../constants";
 
@@ -213,9 +213,8 @@ export function preparaAperturas(
     if (propia[i]) nPropiaCut.set(t.cod_comuna, (nPropiaCut.get(t.cod_comuna) ?? 0) + 1);
   });
 
-  const atr = atractivoDe({ cadena, formato }, m);
-
   return (sitio: Punto): AperturaRapida => {
+    const atr = atractivoEn({ cadena, formato }, sitio, m);
     let venta = 0, perdidaPropia = 0;
     const cercanos = grillaZ.cerca(sitio, m.radio_m);
     for (const k of cercanos) {
@@ -277,7 +276,7 @@ export async function scorePorHex(
   cadena: CadenaFarmaceutica,
   onProgreso?: (hechas: number, total: number) => void,
 ): Promise<Map<string, ScoreCelda>> {
-  const { modelo, zonas, rural } = insumos;
+  const { modelo, zonas, rural, eje } = insumos;
   const abrir = preparaAperturas(farmacias, zonas, rural, modelo, cadena);
   const referencia = referenciaVenta(modelo, cadena);
   const conRed = tieneRed(cadena);
@@ -289,7 +288,7 @@ export async function scorePorHex(
       const apertura = abrir(centro);
       if (!(apertura.ventaEstimadaMes > 0)) continue;
       const rasgos = rasgosDesdeVector(calcularVectorSitio(centro, farmacias, capaNSE, null), cadena);
-      out.set(z.h3, { score: calcularScore(rasgos, apertura, referencia, conRed), apertura });
+      out.set(z.h3, { score: calcularScore(rasgos, apertura, eje(centro), referencia, conRed), apertura });
     }
     onProgreso?.(Math.min(i + TANDA, zonas.length), zonas.length);
     await new Promise((r) => setTimeout(r, 0));
