@@ -3,7 +3,7 @@ import { MapContainer, TileLayer, GeoJSON, useMap } from "react-leaflet";
 import type { Feature } from "geojson";
 import L from "leaflet";
 import { Bencinera, Farmacia, Ferreteria, Gimnasio, TiendaConveniencia, TiendaMascotas } from "../types";
-import type { CadenaFarmaceutica, EstablecimientoSalud, SucursalBancaria, Supermercado } from "../types";
+import type { CadenaFarmaceutica, EstablecimientoSalud, SucursalBancaria, Supermercado, TiendaBelleza } from "../types";
 import {
   COLORES_CADENA, ETIQUETA_SEGMENTO, EMAIL_REPORTES, TILES, type TileKey,
   COLORES_BANDERA, COLOR_BANDERA_OTRA, ETIQUETA_SEGMENTO_BENCINERA, ETIQUETA_FORMATO_BENCINERA,
@@ -12,12 +12,13 @@ import {
   COLORES_MASCOTAS,
   COLORES_SUPERMERCADO, ETIQUETA_FORMATO_SUPERMERCADO,
   COLORES_GIMNASIO,
+  COLORES_BELLEZA, ETIQUETA_FORMATO_BELLEZA,
   COLORES_BANCO, ETIQUETA_FORMATO_BANCO, ETIQUETA_SEGMENTO_BANCO,
   COLORES_SALUD, ETIQUETA_FORMATO_SALUD, ETIQUETA_SISTEMA_SALUD, ETIQUETA_NIVEL_SALUD, FORMATOS_SALUD,
 } from "../constants";
 import { useManzanasRM, type ManzanaProps } from "../hooks/useGeoCapas";
 import { useBencineras, useConveniencia, useFerreterias, useGimnasios, useMascotas } from "../hooks/useCapasVerticales";
-import { useBancos, useSalud, useSupermercados } from "../hooks/useCapasVerticales";
+import { useBancos, useBelleza, useSalud, useSupermercados } from "../hooks/useCapasVerticales";
 import { dibujables } from "../utils/coordenadas";
 import CapaMarcas, { type Aspecto } from "./CapaMarcas";
 import {
@@ -147,7 +148,7 @@ const popupFarmacia = (f: Farmacia) => popupHTML(f, COLORES_CADENA[f.cadena] ?? 
 // neutro y se distingue por la forma: estación = cuadrado, conveniencia =
 // rombo, ferretería = triángulo, mascotas = pentágono, gimnasio = estrella,
 // supermercado = hexágono, banco = billete. La marca va en el popup. Con
-// colores por marca, siete rubros encendidos sumaban ~30 colores y una
+// colores por marca, ocho rubros encendidos sumaban ~30 colores y una
 // leyenda más alta que el mapa.
 const COLOR_ENTORNO = "#3E4A61";
 
@@ -308,6 +309,25 @@ function popupSalud(e: EstablecimientoSalud, col: string): string {
   </div>`;
 }
 
+function popupBelleza(t: TiendaBelleza, col: string): string {
+  const fecha = t.fecha_dato ? t.fecha_dato.split("-").reverse().join("-") : "";
+  // Maicao cierra farmacias sin cerrar la tienda: el popup dice cuál de las dos es.
+  const farmacia = t.cadena === "Maicao"
+    ? fila("Farmacia", t.farmacia ? "Sí, vigente en MINSAL" : "No, solo tienda") : "";
+  return `<div class="fpopup">
+    <h4>${escapeHtml(t.nombre)}</h4>
+    <div class="addr">${escapeHtml(t.direccion)}</div>
+    ${avisoTemporal(t.estado, t.cerrada_desde)}
+    <div class="grid2">
+      ${fila("Marca", t.cadena, col)}
+      ${fila("Comuna", t.comuna)}
+      ${fila("Formato", ETIQUETA_FORMATO_BELLEZA[t.formato] ?? t.formato)}
+      ${farmacia}
+    </div>
+    ${fecha ? `<div class="addr" style="margin-top:6px">Dato al ${fecha}</div>` : ""}
+  </div>`;
+}
+
 /** El ícono del rubro en el panel. */
 function IconoRubroSvg({ rubro }: { rubro: IconoRubro }) {
   return (
@@ -317,7 +337,7 @@ function IconoRubroSvg({ rubro }: { rubro: IconoRubro }) {
   );
 }
 
-type Rubro = "salud" | "super" | "bancos" | "conv" | "bencineras" | "gym" | "ferr" | "masc";
+type Rubro = "salud" | "super" | "bancos" | "conv" | "bencineras" | "gym" | "ferr" | "masc" | "belleza";
 
 /** Orden del panel. `principal`: generadores de tráfico de una farmacia
  *  (a la vista); el resto queda plegado en "Más rubros". */
@@ -326,6 +346,7 @@ const RUBROS: { key: Rubro; label: string; icono: IconoRubro; principal: boolean
   { key: "super", label: "Supermercados", icono: "supermercado", principal: true },
   { key: "bancos", label: "Sucursales bancarias", icono: "banco", principal: true },
   { key: "conv", label: "Tiendas de conveniencia", icono: "conveniencia", principal: true },
+  { key: "belleza", label: "Belleza y cosmética", icono: "belleza", principal: false },
   { key: "bencineras", label: "Bencineras", icono: "bencinera", principal: false },
   { key: "gym", label: "Gimnasios", icono: "gimnasio", principal: false },
   { key: "ferr", label: "Ferreterías", icono: "ferreteria", principal: false },
@@ -338,6 +359,7 @@ const colorFerreteria = (f: Ferreteria) => COLORES_FERRETERIA[f.cadena] ?? COLOR
 const colorMascotas = (t: TiendaMascotas) => COLORES_MASCOTAS[t.cadena] ?? COLOR_BANDERA_OTRA;
 const colorGimnasio = (g: Gimnasio) => COLORES_GIMNASIO[g.cadena] ?? COLOR_BANDERA_OTRA;
 const colorSupermercado = (t: Supermercado) => COLORES_SUPERMERCADO[t.cadena] ?? COLOR_BANDERA_OTRA;
+const colorBelleza = (t: TiendaBelleza) => COLORES_BELLEZA[t.cadena] ?? COLOR_BANDERA_OTRA;
 const colorBanco = (s: SucursalBancaria) => COLORES_BANCO[s.cadena] ?? COLOR_BANDERA_OTRA;
 
 // Entorno: lejos, el ícono del rubro sobre un disco neutro; cerca, el logo de
@@ -365,6 +387,7 @@ const ENTORNO = {
   masc: { aspecto: aspectoEntorno("mascotas", colorMascotas), popup: (t: TiendaMascotas) => popupMascotas(t, colorMascotas(t)) },
   gym: { aspecto: aspectoEntorno("gimnasio", colorGimnasio), popup: (g: Gimnasio) => popupGimnasio(g, colorGimnasio(g)) },
   super: { aspecto: aspectoEntorno("supermercado", colorSupermercado), popup: (t: Supermercado) => popupSupermercado(t, colorSupermercado(t)) },
+  belleza: { aspecto: aspectoEntorno("belleza", colorBelleza), popup: (t: TiendaBelleza) => popupBelleza(t, colorBelleza(t)) },
   bancos: { aspecto: aspectoEntorno("banco", colorBanco), popup: (b: SucursalBancaria) => popupBanco(b, colorBanco(b)) },
   salud: { aspecto: aspectoSalud, popup: (e: EstablecimientoSalud) => popupSalud(e, colorSalud(e)) },
 };
@@ -502,6 +525,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
   const supermercados = useSupermercados(on("super"));
   const bancos = useBancos(on("bancos"));
   const salud = useSalud(on("salud"));
+  const belleza = useBelleza(on("belleza"));
 
   // La capa cuenta todos los locales de la zona; dibuja los de punto confiable.
   const zona = useMemo(() => ({
@@ -513,8 +537,9 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
     super: enZona(supermercados.datos ?? [], region, comuna),
     bancos: enZona(bancos.datos ?? [], region, comuna),
     salud: enZona(salud.datos ?? [], region, comuna),
+    belleza: enZona(belleza.datos ?? [], region, comuna),
   }), [bencineras.datos, conveniencia.datos, ferreterias.datos, mascotas.datos,
-       gimnasios.datos, supermercados.datos, bancos.datos, salud.datos, region, comuna]);
+       gimnasios.datos, supermercados.datos, bancos.datos, salud.datos, belleza.datos, region, comuna]);
   const mapa = useMemo(() => ({
     bencineras: dibujables(zona.bencineras),
     conv: dibujables(zona.conv),
@@ -524,6 +549,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
     super: dibujables(zona.super),
     bancos: dibujables(zona.bancos),
     salud: dibujables(zona.salud),
+    belleza: dibujables(zona.belleza),
   }), [zona]);
 
   const estado: Record<Rubro, { loading: boolean; error: unknown; cargado: boolean }> = {
@@ -535,6 +561,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
     super: { loading: supermercados.loading, error: supermercados.error, cargado: !!supermercados.datos },
     bancos: { loading: bancos.loading, error: bancos.error, cargado: !!bancos.datos },
     salud: { loading: salud.loading, error: salud.error, cargado: !!salud.datos },
+    belleza: { loading: belleza.loading, error: belleza.error, cargado: !!belleza.datos },
   };
 
   const rubrosVisibles = RUBROS.filter((r) => on(r.key));
@@ -660,6 +687,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
         {on("gym") && <CapaMarcas puntos={mapa.gym} aspecto={ENTORNO.gym.aspecto} popup={ENTORNO.gym.popup} logos={logosOn} alFondo />}
         {on("ferr") && <CapaMarcas puntos={mapa.ferr} aspecto={ENTORNO.ferr.aspecto} popup={ENTORNO.ferr.popup} logos={logosOn} alFondo />}
         {on("masc") && <CapaMarcas puntos={mapa.masc} aspecto={ENTORNO.masc.aspecto} popup={ENTORNO.masc.popup} logos={logosOn} alFondo />}
+        {on("belleza") && <CapaMarcas puntos={mapa.belleza} aspecto={ENTORNO.belleza.aspecto} popup={ENTORNO.belleza.popup} logos={logosOn} alFondo />}
         {farmaciasOn && <CapaMarcas puntos={farmacias} aspecto={aspectoFarmacia} popup={popupFarmacia} logos={logosOn} />}
         <BuscadorEfecto resultado={resultadoBusqueda} />
       </MapContainer>

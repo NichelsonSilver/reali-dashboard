@@ -87,6 +87,10 @@ ESQUEMA_BANCOS = ["id", "nombre", "cadena", "tipo", "formato", "direccion",
 ESQUEMA_SALUD = ["id", "nombre", "cadena", "tipo", "formato", "direccion",
                  "comuna", "cod_comuna", "region", "lat", "lon", "nivel", "urgencia",
                  "coord_dudosa", "estado", "cerrada_desde", "fecha_dato", "fecha_corte"]
+# Vertical 10. Cambiarlo obliga a tocar `TiendaBelleza` en src/types.ts.
+ESQUEMA_BELLEZA = ["id", "nombre", "cadena", "tipo", "formato", "direccion",
+                   "comuna", "cod_comuna", "region", "lat", "lon", "farmacia",
+                   "coord_dudosa", "estado", "cerrada_desde", "fecha_dato", "fecha_corte"]
 
 TIPOS_BENCINERAS = {"mayorista", "regional", "independiente"}
 FORMATOS_BENCINERAS = {"combustible", "gas_vehicular", "sin_dato"}
@@ -105,6 +109,8 @@ FORMATOS_BANCOS = {"sucursal", "workcafe", "serviestado"}
 TIPOS_SALUD = {"publico", "privado", "institucional"}
 FORMATOS_SALUD = {"hospital", "clinica", "aps", "urgencia", "posta", "centro_medico"}
 NIVELES_SALUD = {"", "primario", "secundario", "terciario"}
+TIPOS_BELLEZA = {"cadena"}
+FORMATOS_BELLEZA = {"multimarca", "profesional", "monomarca"}
 TIPOS_DIRECCION = {"", "CASA MATRIZ", "SUCURSAL", "DOMICILIO"}
 
 
@@ -223,6 +229,16 @@ def traducir_salud(maestro):
     return df[ESQUEMA_SALUD]
 
 
+def traducir_belleza(maestro):
+    df = pd.DataFrame({
+        **_comunes(maestro),
+        "tipo":       maestro["tipo"],
+        "farmacia":   maestro["farmacia"].fillna(0).astype(int),
+        "fecha_dato": _fecha_de_fuente(maestro),
+    })
+    return df[ESQUEMA_BELLEZA]
+
+
 def validar(df, maestro, tipos=None, formatos=None):
     """(problemas, avisos), con el mismo criterio que farmacias: un problema
     para el export, un aviso se publica igual para que se vea."""
@@ -254,8 +270,10 @@ def validar(df, maestro, tipos=None, formatos=None):
         raros = set(df["nivel"]) - NIVELES_SALUD
         if raros:
             problemas.append(f"nivel fuera del catálogo: {sorted(raros)}")
-    if "fecha_dato" in df and df["fecha_dato"].isna().any():
-        problemas.append(f"{int(df['fecha_dato'].isna().sum())} filas sin fecha_dato "
+    # Lo que viene de otro maestro ("maicao minsal 2026-11") trae el corte y no el día.
+    con_dia = ~maestro["fuente"].astype(str).str.contains(" minsal ") if "fuente" in maestro else True
+    if "fecha_dato" in df and (df["fecha_dato"].isna() & con_dia).any():
+        problemas.append(f"{int((df['fecha_dato'].isna() & con_dia).sum())} filas sin fecha_dato "
                          "(la `fuente` del maestro no trae fecha)")
     huerfanas = int(df["region"].isna().sum())
     if huerfanas:
@@ -275,6 +293,7 @@ VERTICALES = {
     "gimnasios":    (traducir_gimnasios, TIPOS_GIMNASIOS, FORMATOS_GIMNASIOS),
     "bancos":       (traducir_bancos, TIPOS_BANCOS, FORMATOS_BANCOS),
     "salud":        (traducir_salud, TIPOS_SALUD, FORMATOS_SALUD),
+    "belleza":      (traducir_belleza, TIPOS_BELLEZA, FORMATOS_BELLEZA),
 }
 
 
@@ -313,6 +332,7 @@ if __name__ == "__main__":
     ap.add_argument("--gimnasios", help="MAESTRO_GIMNASIOS_<corte>.xlsx")
     ap.add_argument("--bancos", help="MAESTRO_BANCOS_<corte>.xlsx")
     ap.add_argument("--salud", help="MAESTRO_SALUD_<corte>.xlsx")
+    ap.add_argument("--belleza", help="MAESTRO_BELLEZA_<corte>.xlsx")
     ap.add_argument("--verificar", action="store_true", help="valida sin escribir; exit 1 si hay problemas")
     args = ap.parse_args()
     if not any(getattr(args, v) for v in VERTICALES):

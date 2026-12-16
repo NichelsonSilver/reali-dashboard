@@ -460,6 +460,7 @@ export default function PageResumen({ farmacias, demografia }: Props) {
             <div style={nota}>
               {temporales > 0 && `${fmt(temporales)} locales cerrados temporalmente en la selección: se cuentan como cierre si siguen así 3 meses. `}
               {ocultas > 0 && "El total incluye independientes y otras, que no se listan. "}
+              {filasNeto.some((f) => f.cadena === "Maicao" && f.cierres > 0) && "En Maicao lo que cierra es la farmacia: la tienda puede seguir abierta. "}
               Detección en el registro, no fecha de inauguración: el registro publica altas y bajas con rezago.
             </div>
           </div>

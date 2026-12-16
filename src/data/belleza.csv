@@ -1,0 +1,16 @@
+id,nombre,cadena,tipo,formato,direccion,comuna,cod_comuna,region,lat,lon,farmacia,coord_dudosa,estado,cerrada_desde,fecha_dato,fecha_corte
+dbs-150,DBS Cenco Costanera Center,DBS,cadena,multimarca,"Av. Andres Bello N°2447, local 1158",Providencia,13123,Metropolitana,-33.4174576,-70.6061087,0,0,activa,,2026-12-15,2026-11
+dbs-103,DBS Providencia,DBS,cadena,multimarca,"Avda. Providencia 2230, Local 15",Providencia,13123,Metropolitana,-33.4212701,-70.6092482,0,0,activa,,2026-12-15,2026-11
+sally-16fabdc9,Sally Beauty Costanera Center,Sally Beauty,cadena,profesional,Andres Bello 2447 Local 117,Providencia,13123,Metropolitana,-33.4174376,-70.6074306,0,0,activa,,2026-12-15,2026-11
+sally-1dd60cc1,Sally Beauty Mall Portal Ñuñoa,Sally Beauty,cadena,profesional,Avenida José Pedro Alessandri 1166 Local 2060 (2º Piso),Ñuñoa,13120,Metropolitana,-33.4655818,-70.59777919999999,0,0,activa,,2026-12-15,2026-11
+blushbar-costanera-center,Blush Bar Costanera Center,Blush Bar,cadena,multimarca,"Mall Costanera Center, Local 2153, Av. Andrés Bello 2425, Providencia, Región Metropolitana.",Providencia,13123,Metropolitana,-33.41781437878878,-70.60637937344464,0,0,activa,,2026-12-15,2026-11
+lush-costanera-center,Lush Costanera Center,Lush,cadena,monomarca,"Andrés Bello 2425, Local 1204,Providencia",Providencia,13123,Metropolitana,-33.4173543,-70.6072406,0,0,activa,,2026-12-15,2026-11
+lush-providencia,Lush Providencia,Lush,cadena,monomarca,"Av. Providencia 2197, local 4,Providencia",Providencia,13123,Metropolitana,-33.4220486,-70.6098813,0,0,activa,,2026-12-15,2026-11
+bbw-costanera-center,Bath & Body Works Costanera Center,Bath & Body Works,cadena,monomarca,"Av. Andrés Bello 2425, Local 3126, Piso 3",Providencia,13123,Metropolitana,-33.4171977,-70.605706,0,0,activa,,2026-12-15,2026-11
+maicao-236,Maicao,Maicao,cadena,multimarca,José Pedro Alessandri Nº 1166 Local 2465,Ñuñoa,13120,Metropolitana,-33.465399,-70.59732689999998,0,0,activa,,2026-12-15,2026-11
+maicao-474,Maicao,Maicao,cadena,multimarca,"Av. Providencia 1303, esquina Manuel Montt, Local N°1",Providencia,13123,Metropolitana,-33.428888,-70.620139,0,0,activa,,2026-12-15,2026-11
+maicao-44,Maicao,Maicao,cadena,multimarca,Avda. Manuel Antonio Matta N° 60 L 12,Ñuñoa,13120,Metropolitana,-33.455087,-70.629143,0,0,activa,,2026-12-15,2026-11
+maicao-470,Maicao,Maicao,cadena,multimarca,"O’Higgins N° 581, Local 12",Ñuñoa,13120,Metropolitana,-33.454523,-70.602394,1,0,activa,,2026-12-15,2026-11
+maicao-g-33.4240-70.6135,Maicao,Maicao,cadena,multimarca,Av. Providencia N°1936,Providencia,13123,Metropolitana,-33.4239836,-70.6135034,0,0,activa,,2026-12-15,2026-11
+maicao-g-33.4178-70.6078,Maicao,Maicao,cadena,multimarca,"Av. Andrés Bello 2447, LOC 264",Providencia,13123,Metropolitana,-33.4178145,-70.6077984,0,0,activa,,2026-12-15,2026-11
+maicao-g-33.4190-70.6028,Maicao,Maicao,cadena,multimarca,Av. Providencia 2591,Providencia,13123,Metropolitana,-33.41897,-70.602832,0,0,activa,,2026-12-15,2026-11

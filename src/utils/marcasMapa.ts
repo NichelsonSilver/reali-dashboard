@@ -1,7 +1,7 @@
 // Marcas del mapa dibujadas en el canvas de Leaflet: forma, logo o ícono de rubro.
 //
 // Por qué canvas y no íconos HTML: un divIcon es un nodo del DOM por punto.
-// Con farmacias + siete rubros encendidos son miles de nodos con su imagen,
+// Con farmacias + ocho rubros encendidos son miles de nodos con su imagen,
 // y el mapa se arrastra. Acá cada punto es un CircleMarker (el clic y el popup
 // los resuelve Leaflet con su radio) que se pinta a sí mismo en el canvas
 // compartido: dibujar 2.000 logos de 48 px es un drawImage por punto.
@@ -106,7 +106,7 @@ export function puntosSvg(forma: Exclude<Forma, "circulo">): string {
 }
 
 // ── Íconos de rubro (trazos de Lucide, licencia ISC) ─────────────────────────
-export type IconoRubro = "banco" | "ferreteria" | "bencinera" | "supermercado" | "conveniencia" | "gimnasio" | "mascotas" | "salud";
+export type IconoRubro = "banco" | "ferreteria" | "bencinera" | "supermercado" | "conveniencia" | "gimnasio" | "mascotas" | "salud" | "belleza";
 
 export const TRAZOS_RUBRO: Record<IconoRubro, string> = {
   // landmark
@@ -123,6 +123,8 @@ export const TRAZOS_RUBRO: Record<IconoRubro, string> = {
   gimnasio: '<path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/><path d="m21.5 21.5-1.4-1.4"/><path d="M3.9 3.9 2.5 2.5"/><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"/>',
   // hospital
   salud: '<path d="M12 6v4"/><path d="M14 14h-4"/><path d="M14 18h-4"/><path d="M14 8h-4"/><path d="M18 12h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2"/><path d="M18 22V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v18"/>',
+  // sparkles
+  belleza: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
   // paw-print
   mascotas: '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>',
 };

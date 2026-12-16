@@ -100,6 +100,7 @@ export default function PageMovimientos() {
         <span style={{ fontSize: 10.5, color: C.text3, marginLeft: 8 }}>
           Mes de <b>detección</b> en el registro MINSAL, no de inauguración
           {ultimo && <> · último corte {MESES_CORTO[Number(ultimo.slice(5)) - 1]} {ultimo.slice(0, 4)}</>}
+          {datos.some((d) => d.cadena === "Maicao") && <> · en Maicao cierra la <b>farmacia</b>; la tienda puede seguir abierta</>}
         </span>
         <div style={{ flex: 1 }} />
         {datos.slice(0, 4).map((d) => (

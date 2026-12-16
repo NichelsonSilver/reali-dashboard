@@ -8,6 +8,7 @@ import {
   FormatoSupermercado, FuentePunto, MarcaSupermercado, SegmentoSupermercado, Supermercado,
   FormatoBanco, MarcaBanco, SegmentoBanco, SucursalBancaria,
   DependenciaSalud, EstablecimientoSalud, FormatoSalud, NivelAtencionSalud, SistemaSalud,
+  FormatoBelleza, MarcaBelleza, SegmentoBelleza, TiendaBelleza,
 } from "../types";
 
 // Las capas de otros verticales se piden recién al encenderlas: el
@@ -22,6 +23,7 @@ const CARGAS = {
   gimnasios: () => import("../data/gimnasios.csv?raw").then((m) => m.default),
   bancos: () => import("../data/bancos.csv?raw").then((m) => m.default),
   salud: () => import("../data/salud.csv?raw").then((m) => m.default),
+  belleza: () => import("../data/belleza.csv?raw").then((m) => m.default),
 };
 type Capa = keyof typeof CARGAS;
 const cache = new Map<Capa, Promise<string>>();
@@ -116,6 +118,13 @@ const PARSERS = {
     formato: row.formato?.trim() as FormatoSalud,
     nivel: texto(row.nivel) as NivelAtencionSalud | undefined,
     urgencia: row.urgencia?.trim() === "1",
+  }),
+  belleza: (row: Fila): TiendaBelleza => ({
+    ...base(row),
+    cadena: row.cadena?.trim() as MarcaBelleza,
+    tipo: row.tipo?.trim() as SegmentoBelleza,
+    formato: row.formato?.trim() as FormatoBelleza,
+    farmacia: row.farmacia?.trim() === "1",
     fecha_dato: texto(row.fecha_dato),
   }),
 };
@@ -173,4 +182,8 @@ export function useBancos(activa: boolean) {
 
 export function useSalud(activa: boolean) {
   return useCapa("salud", activa, PARSERS.salud);
+}
+
+export function useBelleza(activa: boolean) {
+  return useCapa("belleza", activa, PARSERS.belleza);
 }

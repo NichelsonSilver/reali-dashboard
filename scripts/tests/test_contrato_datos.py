@@ -27,6 +27,7 @@ sys.path.insert(0, str(RAIZ / "SCRAPER" / "SUPERMERCADOS"))
 sys.path.insert(0, str(RAIZ / "SCRAPER" / "GIMNASIOS"))
 sys.path.insert(0, str(RAIZ / "SCRAPER" / "BANCOS"))
 sys.path.insert(0, str(RAIZ / "SCRAPER" / "SALUD"))
+sys.path.insert(0, str(RAIZ / "SCRAPER" / "BELLEZA"))
 
 import pytest  # noqa: E402
 
@@ -116,6 +117,7 @@ def test_verticales_exportador_coincide_con_sus_tipos():
     assert exportar_verticales_app.ESQUEMA_GIMNASIOS == campos_interface("Gimnasio")
     assert exportar_verticales_app.ESQUEMA_BANCOS == campos_interface("SucursalBancaria")
     assert exportar_verticales_app.ESQUEMA_SALUD == campos_interface("EstablecimientoSalud")
+    assert exportar_verticales_app.ESQUEMA_BELLEZA == campos_interface("TiendaBelleza")
 
 
 def test_csvs_de_verticales_publicados_respetan_el_esquema():
@@ -128,6 +130,7 @@ def test_csvs_de_verticales_publicados_respetan_el_esquema():
     assert cabecera(datos / "gimnasios.csv") == exportar_verticales_app.ESQUEMA_GIMNASIOS
     assert cabecera(datos / "bancos.csv") == exportar_verticales_app.ESQUEMA_BANCOS
     assert cabecera(datos / "salud.csv") == exportar_verticales_app.ESQUEMA_SALUD
+    assert cabecera(datos / "belleza.csv") == exportar_verticales_app.ESQUEMA_BELLEZA
 
 
 def test_catalogos_de_verticales_igual_en_tipos_y_exportador():
@@ -143,6 +146,8 @@ def test_catalogos_de_verticales_igual_en_tipos_y_exportador():
                             ("FuentePunto", exportar_verticales_app.FUENTES_PUNTO),
                             ("SegmentoGimnasio", exportar_verticales_app.TIPOS_GIMNASIOS),
                             ("FormatoGimnasio", exportar_verticales_app.FORMATOS_GIMNASIOS),
+                            ("SegmentoBelleza", exportar_verticales_app.TIPOS_BELLEZA),
+                            ("FormatoBelleza", exportar_verticales_app.FORMATOS_BELLEZA),
                             ("SegmentoBanco", exportar_verticales_app.TIPOS_BANCOS),
                             ("FormatoBanco", exportar_verticales_app.FORMATOS_BANCOS),
                             ("SistemaSalud", exportar_verticales_app.TIPOS_SALUD),
@@ -210,6 +215,22 @@ def test_marcas_de_gimnasio_iguales_en_pipeline_tipo_y_constantes():
     assert set(re.findall(r'"([^"]+)":', colores.group(1))) == pipeline
     assert set(TIPOS) == exportar_verticales_app.TIPOS_GIMNASIOS
     assert set(FORMATOS) == exportar_verticales_app.FORMATOS_GIMNASIOS
+
+
+@requiere_pipeline
+def test_marcas_de_belleza_iguales_en_pipeline_tipo_y_constantes():
+    from maestro_belleza import ADAPTADORES, CADENA, FORMATO, FORMATOS, TIPOS
+    union = re.search(r"export type MarcaBelleza =(.*?);", TYPES, re.S)
+    lista = re.search(r"export const MARCAS_BELLEZA[^=]*= \[(.*?)\];", CONSTANTS, re.S)
+    colores = re.search(r"export const COLORES_BELLEZA[^=]*= \{(.*?)\};", CONSTANTS, re.S)
+    assert union and lista and colores
+    pipeline = set(CADENA.values())
+    assert set(ADAPTADORES) == set(CADENA) == set(FORMATO), "una marca del scraper sin cadena"
+    assert set(literales(union.group(1))) == pipeline, "types.ts ≠ CADENA"
+    assert set(literales(lista.group(1))) == pipeline, "MARCAS_BELLEZA ≠ CADENA"
+    assert set(re.findall(r'"([^"]+)":', colores.group(1))) == pipeline
+    assert set(TIPOS) == exportar_verticales_app.TIPOS_BELLEZA
+    assert set(FORMATOS) == exportar_verticales_app.FORMATOS_BELLEZA
 
 
 @requiere_pipeline

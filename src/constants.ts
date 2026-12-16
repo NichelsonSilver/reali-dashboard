@@ -1,7 +1,7 @@
 import {
   CadenaFarmaceutica, FormatoLocal, SegmentoLocal,
   FormatoBencinera, FormatoConveniencia, MarcaConveniencia, SegmentoBencinera,
-  FormatoFerreteria, MarcaFerreteria, MarcaMascotas, MarcaGimnasio,
+  FormatoFerreteria, MarcaFerreteria, MarcaMascotas, MarcaGimnasio, FormatoBelleza, MarcaBelleza,
   FormatoSupermercado, MarcaSupermercado, FormatoBanco, MarcaBanco, SegmentoBanco,
   FormatoSalud, SistemaSalud, NivelAtencionSalud,
 } from "./types";
@@ -125,6 +125,24 @@ export const MARCAS_GIMNASIO: MarcaGimnasio[] = ["SmartFit", "Sportlife"];
 export const COLORES_GIMNASIO: Record<MarcaGimnasio, string> = {
   "SmartFit":  "#B8860B",
   "Sportlife": "#1F4E9C",
+};
+
+// Tiene que coincidir con CADENA en SCRAPER/BELLEZA/maestro_belleza.py.
+export const MARCAS_BELLEZA: MarcaBelleza[] = [
+  "DBS", "Maicao", "Sally Beauty", "Blush Bar", "Lush", "Bath & Body Works",
+];
+
+export const COLORES_BELLEZA: Record<MarcaBelleza, string> = {
+  "DBS":               "#1A1A1A",
+  "Maicao":            "#7c3aed",
+  "Sally Beauty":      "#C2185B",
+  "Blush Bar":         "#B5545E",
+  "Lush":              "#3F7D20",
+  "Bath & Body Works": "#1F4E9C",
+};
+
+export const ETIQUETA_FORMATO_BELLEZA: Record<FormatoBelleza, string> = {
+  multimarca: "Multimarca", profesional: "Insumos profesionales", monomarca: "Monomarca",
 };
 
 // Tiene que coincidir con CADENA en SCRAPER/SUPERMERCADOS/maestro_supermercados.py.

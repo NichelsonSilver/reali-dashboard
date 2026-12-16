@@ -275,6 +275,40 @@ export type SegmentoGimnasio = "cadena";
 export type FormatoGimnasio = "gimnasio";
 
 /**
+ * Una tienda de belleza del maestro (vertical 10): DBS, Maicao y otras. Preunic
+ * y Liquimax no están acá, van con las farmacias. Los independientes del SII
+ * son solo densidad por comuna.
+ */
+export interface TiendaBelleza {
+  id: string;
+  nombre: string;
+  cadena: MarcaBelleza;
+  tipo: SegmentoBelleza;
+  /** multimarca (DBS, Blush Bar, Maicao) | profesional (Sally) | monomarca (Lush, Bath & Body Works). */
+  formato: FormatoBelleza;
+  direccion: string;
+  comuna: string;
+  cod_comuna?: number;
+  region: string;
+  lat: number;
+  lon: number;
+  /** MINSAL publica hoy una farmacia en la tienda (solo Maicao). */
+  farmacia?: boolean;
+  coord_dudosa?: boolean;
+  estado?: EstadoLocal;
+  cerrada_desde?: string;
+  /** Fecha del dato, 'AAAA-MM-DD'. */
+  fecha_dato?: string;
+  fecha_corte?: string;
+}
+
+export type MarcaBelleza = "DBS" | "Maicao" | "Sally Beauty" | "Blush Bar" | "Lush" | "Bath & Body Works";
+
+export type SegmentoBelleza = "cadena";
+
+export type FormatoBelleza = "multimarca" | "profesional" | "monomarca";
+
+/**
  * Una sucursal bancaria del maestro (vertical 6): candidato del directorio SII
  * confirmado en Google Maps, contrastado con el conteo de la CMF por comuna.
  */
