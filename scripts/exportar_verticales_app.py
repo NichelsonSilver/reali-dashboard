@@ -1,5 +1,5 @@
 """
-exportar_verticales_app.py — Maestros de bencineras, conveniencia, ferreterías y mascotas → base de la app.
+exportar_verticales_app.py — Maestros de los verticales 2 a 9 → base de la app.
 
 Mismo papel que exportar_farmacias_app.py para los verticales 2 a 5: la
 traducción dominio → UI vive acá y solo acá (`lng` → `lon`, `nombre_local` →
@@ -25,7 +25,7 @@ tools/generar_demo.py, que recorta la muestra publicable.
 Uso:
     python scripts/exportar_verticales_app.py \
         --bencineras  SCRAPER/BENCINERAS/EXCEL_WS/MAESTRO_BENCINERAS_<corte>.xlsx \
-        --conveniencia SCRAPER/CONVENIENCIA/EXCEL_WS/MAESTRO_CONVENIENCIA_<corte>.xlsx         --ferreterias SCRAPER/FERRETERIAS/EXCEL_WS/MAESTRO_FERRETERIAS_<corte>.xlsx         --mascotas    SCRAPER/MASCOTAS/EXCEL_WS/MAESTRO_MASCOTAS_<corte>.xlsx         --gimnasios   SCRAPER/GIMNASIOS/EXCEL_WS/MAESTRO_GIMNASIOS_<corte>.xlsx
+        --conveniencia SCRAPER/CONVENIENCIA/EXCEL_WS/MAESTRO_CONVENIENCIA_<corte>.xlsx         --ferreterias SCRAPER/FERRETERIAS/EXCEL_WS/MAESTRO_FERRETERIAS_<corte>.xlsx         --mascotas    SCRAPER/MASCOTAS/EXCEL_WS/MAESTRO_MASCOTAS_<corte>.xlsx         --gimnasios   SCRAPER/GIMNASIOS/EXCEL_WS/MAESTRO_GIMNASIOS_<corte>.xlsx         --salud       SCRAPER/SALUD/EXCEL_WS/MAESTRO_SALUD_<corte>.xlsx
     # --verificar: valida sin escribir
 """
 
@@ -82,6 +82,12 @@ ESQUEMA_BANCOS = ["id", "nombre", "cadena", "tipo", "formato", "direccion",
                   "comuna", "cod_comuna", "region", "lat", "lon", "coord_dudosa",
                   "estado", "cerrada_desde", "fecha_dato", "fecha_corte"]
 
+# Vertical 9. Cambiarlo obliga a tocar `EstablecimientoSalud` en src/types.ts.
+# `cadena` es la dependencia (Municipal, Servicio de Salud, Privado…), no una marca.
+ESQUEMA_SALUD = ["id", "nombre", "cadena", "tipo", "formato", "direccion",
+                 "comuna", "cod_comuna", "region", "lat", "lon", "nivel", "urgencia",
+                 "coord_dudosa", "estado", "cerrada_desde", "fecha_dato", "fecha_corte"]
+
 TIPOS_BENCINERAS = {"mayorista", "regional", "independiente"}
 FORMATOS_BENCINERAS = {"combustible", "gas_vehicular", "sin_dato"}
 FORMATOS_CONVENIENCIA = {"calle", "bencinera"}
@@ -96,6 +102,9 @@ TIPOS_GIMNASIOS = {"cadena"}
 FORMATOS_GIMNASIOS = {"gimnasio"}
 TIPOS_BANCOS = {"estatal", "privado", "retail"}
 FORMATOS_BANCOS = {"sucursal", "workcafe", "serviestado"}
+TIPOS_SALUD = {"publico", "privado", "institucional"}
+FORMATOS_SALUD = {"hospital", "clinica", "aps", "urgencia", "posta", "centro_medico"}
+NIVELES_SALUD = {"", "primario", "secundario", "terciario"}
 TIPOS_DIRECCION = {"", "CASA MATRIZ", "SUCURSAL", "DOMICILIO"}
 
 
@@ -203,6 +212,17 @@ def traducir_bancos(maestro):
     return df[ESQUEMA_BANCOS]
 
 
+def traducir_salud(maestro):
+    df = pd.DataFrame({
+        **_comunes(maestro),
+        "tipo":       maestro["tipo"],
+        "nivel":      _texto(maestro["nivel"]),
+        "urgencia":   maestro["urgencia"].fillna(0).astype(int),
+        "fecha_dato": _fecha_de_fuente(maestro),
+    })
+    return df[ESQUEMA_SALUD]
+
+
 def validar(df, maestro, tipos=None, formatos=None):
     """(problemas, avisos), con el mismo criterio que farmacias: un problema
     para el export, un aviso se publica igual para que se vea."""
@@ -230,6 +250,10 @@ def validar(df, maestro, tipos=None, formatos=None):
         raros = set(df["tipo_direccion"]) - TIPOS_DIRECCION
         if raros:
             problemas.append(f"tipo_direccion fuera del catálogo: {sorted(raros)}")
+    if "nivel" in df:
+        raros = set(df["nivel"]) - NIVELES_SALUD
+        if raros:
+            problemas.append(f"nivel fuera del catálogo: {sorted(raros)}")
     if "fecha_dato" in df and df["fecha_dato"].isna().any():
         problemas.append(f"{int(df['fecha_dato'].isna().sum())} filas sin fecha_dato "
                          "(la `fuente` del maestro no trae fecha)")
@@ -250,6 +274,7 @@ VERTICALES = {
     "supermercados": (traducir_supermercados, TIPOS_SUPERMERCADOS, FORMATOS_SUPERMERCADOS),
     "gimnasios":    (traducir_gimnasios, TIPOS_GIMNASIOS, FORMATOS_GIMNASIOS),
     "bancos":       (traducir_bancos, TIPOS_BANCOS, FORMATOS_BANCOS),
+    "salud":        (traducir_salud, TIPOS_SALUD, FORMATOS_SALUD),
 }
 
 
@@ -287,6 +312,7 @@ if __name__ == "__main__":
     ap.add_argument("--supermercados", help="MAESTRO_SUPERMERCADOS_<corte>.xlsx")
     ap.add_argument("--gimnasios", help="MAESTRO_GIMNASIOS_<corte>.xlsx")
     ap.add_argument("--bancos", help="MAESTRO_BANCOS_<corte>.xlsx")
+    ap.add_argument("--salud", help="MAESTRO_SALUD_<corte>.xlsx")
     ap.add_argument("--verificar", action="store_true", help="valida sin escribir; exit 1 si hay problemas")
     args = ap.parse_args()
     if not any(getattr(args, v) for v in VERTICALES):

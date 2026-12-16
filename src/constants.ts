@@ -3,6 +3,7 @@ import {
   FormatoBencinera, FormatoConveniencia, MarcaConveniencia, SegmentoBencinera,
   FormatoFerreteria, MarcaFerreteria, MarcaMascotas, MarcaGimnasio,
   FormatoSupermercado, MarcaSupermercado, FormatoBanco, MarcaBanco, SegmentoBanco,
+  FormatoSalud, SistemaSalud, NivelAtencionSalud,
 } from "./types";
 import type { GrupoNSE } from "./utils/territorio";
 
@@ -166,6 +167,32 @@ export const ETIQUETA_SEGMENTO_BANCO: Record<SegmentoBanco, string> = {
 
 export const ETIQUETA_FORMATO_BANCO: Record<FormatoBanco, string> = {
   sucursal: "Sucursal", workcafe: "Work Café", serviestado: "ServiEstado",
+};
+
+// Tiene que coincidir con FORMATOS en SCRAPER/SALUD/maestro_salud.py.
+export const FORMATOS_SALUD: FormatoSalud[] = ["hospital", "clinica", "urgencia", "aps", "posta", "centro_medico"];
+
+export const ETIQUETA_FORMATO_SALUD: Record<FormatoSalud, string> = {
+  hospital: "Hospital", clinica: "Clínica", urgencia: "Urgencia (SAPU, SAR, SUR)",
+  aps: "Atención primaria (CESFAM, CECOSF)", posta: "Posta rural", centro_medico: "Centro médico",
+};
+
+/** Fondo del ícono en el mapa: lo que distingue un hospital de una posta. */
+export const COLORES_SALUD: Record<FormatoSalud, string> = {
+  hospital: "#B42318",
+  clinica: "#C2410C",
+  urgencia: "#9F1239",
+  aps: "#15803D",
+  posta: "#4D7C0F",
+  centro_medico: "#1D4E89",
+};
+
+export const ETIQUETA_SISTEMA_SALUD: Record<SistemaSalud, string> = {
+  publico: "Público", privado: "Privado", institucional: "Institucional (FFAA, Orden, Gendarmería)",
+};
+
+export const ETIQUETA_NIVEL_SALUD: Record<NivelAtencionSalud, string> = {
+  primario: "Primario", secundario: "Secundario", terciario: "Terciario",
 };
 
 export const REGIONES_CHILE = [

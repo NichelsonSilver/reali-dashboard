@@ -106,7 +106,7 @@ export function puntosSvg(forma: Exclude<Forma, "circulo">): string {
 }
 
 // ── Íconos de rubro (trazos de Lucide, licencia ISC) ─────────────────────────
-export type IconoRubro = "banco" | "ferreteria" | "bencinera" | "supermercado" | "conveniencia" | "gimnasio" | "mascotas";
+export type IconoRubro = "banco" | "ferreteria" | "bencinera" | "supermercado" | "conveniencia" | "gimnasio" | "mascotas" | "salud";
 
 export const TRAZOS_RUBRO: Record<IconoRubro, string> = {
   // landmark
@@ -121,6 +121,8 @@ export const TRAZOS_RUBRO: Record<IconoRubro, string> = {
   conveniencia: '<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/>',
   // dumbbell
   gimnasio: '<path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/><path d="m21.5 21.5-1.4-1.4"/><path d="M3.9 3.9 2.5 2.5"/><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"/>',
+  // hospital
+  salud: '<path d="M12 6v4"/><path d="M14 14h-4"/><path d="M14 18h-4"/><path d="M14 8h-4"/><path d="M18 12h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2"/><path d="M18 22V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v18"/>',
   // paw-print
   mascotas: '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>',
 };

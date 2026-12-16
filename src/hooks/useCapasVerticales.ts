@@ -7,6 +7,7 @@ import {
   TipoDireccionSII, Gimnasio, MarcaGimnasio, SegmentoGimnasio, FormatoGimnasio,
   FormatoSupermercado, FuentePunto, MarcaSupermercado, SegmentoSupermercado, Supermercado,
   FormatoBanco, MarcaBanco, SegmentoBanco, SucursalBancaria,
+  DependenciaSalud, EstablecimientoSalud, FormatoSalud, NivelAtencionSalud, SistemaSalud,
 } from "../types";
 
 // Las capas de otros verticales se piden recién al encenderlas: el
@@ -20,6 +21,7 @@ const CARGAS = {
   supermercados: () => import("../data/supermercados.csv?raw").then((m) => m.default),
   gimnasios: () => import("../data/gimnasios.csv?raw").then((m) => m.default),
   bancos: () => import("../data/bancos.csv?raw").then((m) => m.default),
+  salud: () => import("../data/salud.csv?raw").then((m) => m.default),
 };
 type Capa = keyof typeof CARGAS;
 const cache = new Map<Capa, Promise<string>>();
@@ -107,6 +109,15 @@ const PARSERS = {
     formato: row.formato?.trim() as FormatoBanco,
     fecha_dato: texto(row.fecha_dato),
   }),
+  salud: (row: Fila): EstablecimientoSalud => ({
+    ...base(row),
+    cadena: row.cadena?.trim() as DependenciaSalud,
+    tipo: row.tipo?.trim() as SistemaSalud,
+    formato: row.formato?.trim() as FormatoSalud,
+    nivel: texto(row.nivel) as NivelAtencionSalud | undefined,
+    urgencia: row.urgencia?.trim() === "1",
+    fecha_dato: texto(row.fecha_dato),
+  }),
 };
 
 function useCapa<T>(capa: Capa, activa: boolean, parse: (r: Fila) => T) {
@@ -158,4 +169,8 @@ export function useGimnasios(activa: boolean) {
 
 export function useBancos(activa: boolean) {
   return useCapa("bancos", activa, PARSERS.bancos);
+}
+
+export function useSalud(activa: boolean) {
+  return useCapa("salud", activa, PARSERS.salud);
 }

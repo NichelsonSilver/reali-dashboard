@@ -26,6 +26,7 @@ sys.path.insert(0, str(RAIZ / "SCRAPER" / "MASCOTAS"))
 sys.path.insert(0, str(RAIZ / "SCRAPER" / "SUPERMERCADOS"))
 sys.path.insert(0, str(RAIZ / "SCRAPER" / "GIMNASIOS"))
 sys.path.insert(0, str(RAIZ / "SCRAPER" / "BANCOS"))
+sys.path.insert(0, str(RAIZ / "SCRAPER" / "SALUD"))
 
 import pytest  # noqa: E402
 
@@ -114,6 +115,7 @@ def test_verticales_exportador_coincide_con_sus_tipos():
     assert exportar_verticales_app.ESQUEMA_SUPERMERCADOS == campos_interface("Supermercado")
     assert exportar_verticales_app.ESQUEMA_GIMNASIOS == campos_interface("Gimnasio")
     assert exportar_verticales_app.ESQUEMA_BANCOS == campos_interface("SucursalBancaria")
+    assert exportar_verticales_app.ESQUEMA_SALUD == campos_interface("EstablecimientoSalud")
 
 
 def test_csvs_de_verticales_publicados_respetan_el_esquema():
@@ -125,6 +127,7 @@ def test_csvs_de_verticales_publicados_respetan_el_esquema():
     assert cabecera(datos / "supermercados.csv") == exportar_verticales_app.ESQUEMA_SUPERMERCADOS
     assert cabecera(datos / "gimnasios.csv") == exportar_verticales_app.ESQUEMA_GIMNASIOS
     assert cabecera(datos / "bancos.csv") == exportar_verticales_app.ESQUEMA_BANCOS
+    assert cabecera(datos / "salud.csv") == exportar_verticales_app.ESQUEMA_SALUD
 
 
 def test_catalogos_de_verticales_igual_en_tipos_y_exportador():
@@ -142,6 +145,9 @@ def test_catalogos_de_verticales_igual_en_tipos_y_exportador():
                             ("FormatoGimnasio", exportar_verticales_app.FORMATOS_GIMNASIOS),
                             ("SegmentoBanco", exportar_verticales_app.TIPOS_BANCOS),
                             ("FormatoBanco", exportar_verticales_app.FORMATOS_BANCOS),
+                            ("SistemaSalud", exportar_verticales_app.TIPOS_SALUD),
+                            ("FormatoSalud", exportar_verticales_app.FORMATOS_SALUD),
+                            ("NivelAtencionSalud", exportar_verticales_app.NIVELES_SALUD - {""}),
                             ("TipoDireccionSII", exportar_verticales_app.TIPOS_DIRECCION - {""})):
         m = re.search(rf"export type {union} =(.*?);", TYPES, re.S)
         assert m and set(literales(m.group(1))) == catalogo, union
@@ -243,3 +249,18 @@ def test_bancos_iguales_en_catalogo_tipo_y_constantes():
 def test_demografia_censo_coincide_con_su_tipo():
     ruta = RAIZ / "src" / "data" / "demografia_censo.csv"
     assert cabecera(ruta) == campos_interface("DemografiaCenso")
+
+
+@requiere_pipeline
+def test_catalogos_de_salud_iguales_en_pipeline_tipo_y_constantes():
+    from maestro_salud import CADENAS, FORMATOS, NIVELES, TIPOS
+    union = re.search(r"export type DependenciaSalud =(.*?);", TYPES, re.S)
+    lista = re.search(r"export const FORMATOS_SALUD[^=]*= \[(.*?)\];", CONSTANTS, re.S)
+    colores = re.search(r"export const COLORES_SALUD[^=]*= \{(.*?)\};", CONSTANTS, re.S)
+    assert union and lista and colores
+    assert set(literales(union.group(1))) == set(CADENAS), "types.ts ≠ CADENAS"
+    assert set(literales(lista.group(1))) == set(FORMATOS), "FORMATOS_SALUD ≠ FORMATOS"
+    assert set(re.findall(r"^\s*(\w+):", colores.group(1), re.M)) == set(FORMATOS)
+    assert set(TIPOS) == exportar_verticales_app.TIPOS_SALUD
+    assert set(FORMATOS) == exportar_verticales_app.FORMATOS_SALUD
+    assert set(NIVELES) == exportar_verticales_app.NIVELES_SALUD

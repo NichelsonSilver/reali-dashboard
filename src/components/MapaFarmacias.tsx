@@ -3,7 +3,7 @@ import { MapContainer, TileLayer, GeoJSON, useMap } from "react-leaflet";
 import type { Feature } from "geojson";
 import L from "leaflet";
 import { Bencinera, Farmacia, Ferreteria, Gimnasio, TiendaConveniencia, TiendaMascotas } from "../types";
-import type { CadenaFarmaceutica, SucursalBancaria, Supermercado } from "../types";
+import type { CadenaFarmaceutica, EstablecimientoSalud, SucursalBancaria, Supermercado } from "../types";
 import {
   COLORES_CADENA, ETIQUETA_SEGMENTO, EMAIL_REPORTES, TILES, type TileKey,
   COLORES_BANDERA, COLOR_BANDERA_OTRA, ETIQUETA_SEGMENTO_BENCINERA, ETIQUETA_FORMATO_BENCINERA,
@@ -13,10 +13,11 @@ import {
   COLORES_SUPERMERCADO, ETIQUETA_FORMATO_SUPERMERCADO,
   COLORES_GIMNASIO,
   COLORES_BANCO, ETIQUETA_FORMATO_BANCO, ETIQUETA_SEGMENTO_BANCO,
+  COLORES_SALUD, ETIQUETA_FORMATO_SALUD, ETIQUETA_SISTEMA_SALUD, ETIQUETA_NIVEL_SALUD, FORMATOS_SALUD,
 } from "../constants";
 import { useManzanasRM, type ManzanaProps } from "../hooks/useGeoCapas";
 import { useBencineras, useConveniencia, useFerreterias, useGimnasios, useMascotas } from "../hooks/useCapasVerticales";
-import { useBancos, useSupermercados } from "../hooks/useCapasVerticales";
+import { useBancos, useSalud, useSupermercados } from "../hooks/useCapasVerticales";
 import { dibujables } from "../utils/coordenadas";
 import CapaMarcas, { type Aspecto } from "./CapaMarcas";
 import {
@@ -289,6 +290,24 @@ function popupBanco(s: SucursalBancaria, col: string): string {
   </div>`;
 }
 
+function popupSalud(e: EstablecimientoSalud, col: string): string {
+  const fecha = e.fecha_dato ? e.fecha_dato.split("-").reverse().join("-") : "";
+  return `<div class="fpopup">
+    <h4>${escapeHtml(e.nombre)}</h4>
+    <div class="addr">${escapeHtml(e.direccion)}</div>
+    ${avisoTemporal(e.estado, e.cerrada_desde)}
+    <div class="grid2">
+      ${fila("Tipo", ETIQUETA_FORMATO_SALUD[e.formato] ?? e.formato, col)}
+      ${fila("Comuna", e.comuna)}
+      ${fila("Sistema", ETIQUETA_SISTEMA_SALUD[e.tipo] ?? e.tipo)}
+      ${fila("Depende de", e.cadena)}
+      ${e.nivel ? fila("Nivel", ETIQUETA_NIVEL_SALUD[e.nivel] ?? e.nivel) : ""}
+      ${e.urgencia ? fila("Urgencia", "Sí") : ""}
+    </div>
+    <div class="addr" style="margin-top:6px">Registro de establecimientos DEIS (MINSAL)${fecha ? ` al ${fecha}` : ""}</div>
+  </div>`;
+}
+
 /** El ícono del rubro en el panel. */
 function IconoRubroSvg({ rubro }: { rubro: IconoRubro }) {
   return (
@@ -298,11 +317,12 @@ function IconoRubroSvg({ rubro }: { rubro: IconoRubro }) {
   );
 }
 
-type Rubro = "super" | "bancos" | "conv" | "bencineras" | "gym" | "ferr" | "masc";
+type Rubro = "salud" | "super" | "bancos" | "conv" | "bencineras" | "gym" | "ferr" | "masc";
 
 /** Orden del panel. `principal`: generadores de tráfico de una farmacia
  *  (a la vista); el resto queda plegado en "Más rubros". */
 const RUBROS: { key: Rubro; label: string; icono: IconoRubro; principal: boolean }[] = [
+  { key: "salud", label: "Establecimientos de salud", icono: "salud", principal: true },
   { key: "super", label: "Supermercados", icono: "supermercado", principal: true },
   { key: "bancos", label: "Sucursales bancarias", icono: "banco", principal: true },
   { key: "conv", label: "Tiendas de conveniencia", icono: "conveniencia", principal: true },
@@ -329,6 +349,15 @@ function aspectoEntorno<T extends { cadena: string; estado?: string }>(icono: Ic
     logo: logoMarca(p.cadena), atenuada: p.estado === "cerrada_temporal",
   });
 }
+// Salud: el fondo del ícono dice la tipología (hospital, posta…), que pesa más
+// para una farmacia que quién lo opera. No hay logos: no son marcas.
+const colorSalud = (e: EstablecimientoSalud) => COLORES_SALUD[e.formato] ?? COLOR_BANDERA_OTRA;
+const urlSalud = iconoRubroUrl("salud");
+const aspectoSalud = (e: EstablecimientoSalud): Aspecto => ({
+  colorMarca: colorSalud(e), forma: "circulo", icono: urlSalud, fondoIcono: colorSalud(e),
+  atenuada: e.estado === "cerrada_temporal",
+});
+
 const ENTORNO = {
   bencineras: { aspecto: aspectoEntorno("bencinera", colorEstacion), popup: (b: Bencinera) => popupBencinera(b, colorEstacion(b)) },
   conv: { aspecto: aspectoEntorno("conveniencia", colorTienda), popup: (t: TiendaConveniencia) => popupConveniencia(t, colorTienda(t)) },
@@ -337,6 +366,7 @@ const ENTORNO = {
   gym: { aspecto: aspectoEntorno("gimnasio", colorGimnasio), popup: (g: Gimnasio) => popupGimnasio(g, colorGimnasio(g)) },
   super: { aspecto: aspectoEntorno("supermercado", colorSupermercado), popup: (t: Supermercado) => popupSupermercado(t, colorSupermercado(t)) },
   bancos: { aspecto: aspectoEntorno("banco", colorBanco), popup: (b: SucursalBancaria) => popupBanco(b, colorBanco(b)) },
+  salud: { aspecto: aspectoSalud, popup: (e: EstablecimientoSalud) => popupSalud(e, colorSalud(e)) },
 };
 
 interface ResultadoBusqueda { lat: number; lon: number; display: string; }
@@ -471,6 +501,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
   const gimnasios = useGimnasios(on("gym"));
   const supermercados = useSupermercados(on("super"));
   const bancos = useBancos(on("bancos"));
+  const salud = useSalud(on("salud"));
 
   // La capa cuenta todos los locales de la zona; dibuja los de punto confiable.
   const zona = useMemo(() => ({
@@ -481,8 +512,9 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
     gym: enZona(gimnasios.datos ?? [], region, comuna),
     super: enZona(supermercados.datos ?? [], region, comuna),
     bancos: enZona(bancos.datos ?? [], region, comuna),
+    salud: enZona(salud.datos ?? [], region, comuna),
   }), [bencineras.datos, conveniencia.datos, ferreterias.datos, mascotas.datos,
-       gimnasios.datos, supermercados.datos, bancos.datos, region, comuna]);
+       gimnasios.datos, supermercados.datos, bancos.datos, salud.datos, region, comuna]);
   const mapa = useMemo(() => ({
     bencineras: dibujables(zona.bencineras),
     conv: dibujables(zona.conv),
@@ -491,6 +523,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
     gym: dibujables(zona.gym),
     super: dibujables(zona.super),
     bancos: dibujables(zona.bancos),
+    salud: dibujables(zona.salud),
   }), [zona]);
 
   const estado: Record<Rubro, { loading: boolean; error: unknown; cargado: boolean }> = {
@@ -501,6 +534,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
     gym: { loading: gimnasios.loading, error: gimnasios.error, cargado: !!gimnasios.datos },
     super: { loading: supermercados.loading, error: supermercados.error, cargado: !!supermercados.datos },
     bancos: { loading: bancos.loading, error: bancos.error, cargado: !!bancos.datos },
+    salud: { loading: salud.loading, error: salud.error, cargado: !!salud.datos },
   };
 
   const rubrosVisibles = RUBROS.filter((r) => on(r.key));
@@ -618,6 +652,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
         )}
 
         {/* Entorno debajo (alFondo): las farmacias quedan encima aunque se enciendan después */}
+        {on("salud") && <CapaMarcas puntos={mapa.salud} aspecto={ENTORNO.salud.aspecto} popup={ENTORNO.salud.popup} logos={logosOn} alFondo />}
         {on("bancos") && <CapaMarcas puntos={mapa.bancos} aspecto={ENTORNO.bancos.aspecto} popup={ENTORNO.bancos.popup} logos={logosOn} alFondo />}
         {on("super") && <CapaMarcas puntos={mapa.super} aspecto={ENTORNO.super.aspecto} popup={ENTORNO.super.popup} logos={logosOn} alFondo />}
         {on("conv") && <CapaMarcas puntos={mapa.conv} aspecto={ENTORNO.conv.aspecto} popup={ENTORNO.conv.popup} logos={logosOn} alFondo />}
@@ -914,6 +949,19 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
                 <span className="num" style={{ fontWeight: 700, color: C.text2 }}>{zona[r.key].length}</span> {r.label.toLowerCase()}
               </span>
             ))}
+          </div>
+        )}
+        {on("salud") && estado.salud.cargado && zona.salud.length > 0 && (
+          <div style={{ fontSize: 10, color: C.text3, marginTop: 2, display: "flex", flexWrap: "wrap", gap: "2px 8px" }}>
+            {FORMATOS_SALUD.map((f) => {
+              const n = zona.salud.filter((e) => e.formato === f).length;
+              return n > 0 && (
+                <span key={f} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: 4, background: COLORES_SALUD[f], display: "inline-block" }} />
+                  {ETIQUETA_FORMATO_SALUD[f].split(" (")[0]} <span className="num">{n}</span>
+                </span>
+              );
+            })}
           </div>
         )}
         {sinPunto > 0 && (

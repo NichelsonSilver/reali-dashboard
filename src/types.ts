@@ -307,6 +307,47 @@ export type SegmentoBanco = "estatal" | "privado" | "retail";
 
 export type FormatoBanco = "sucursal" | "workcafe" | "serviestado";
 
+/**
+ * Un establecimiento de salud del registro DEIS (vertical 9): hospitales,
+ * clínicas, APS, urgencias, postas y centros médicos. Laboratorios, dentales,
+ * vacunatorios y diálisis no entran al maestro.
+ */
+export interface EstablecimientoSalud {
+  id: string;
+  nombre: string;
+  /** Quién lo opera: la dependencia administrativa del DEIS, no una marca. */
+  cadena: DependenciaSalud;
+  tipo: SistemaSalud;
+  formato: FormatoSalud;
+  direccion: string;
+  comuna: string;
+  cod_comuna?: number;
+  region: string;
+  lat: number;
+  lon: number;
+  /** Nivel de atención del DEIS; vacío donde dice "No Aplica". */
+  nivel?: NivelAtencionSalud;
+  /** El DEIS declara servicio de urgencia. */
+  urgencia?: boolean;
+  coord_dudosa?: boolean;
+  estado?: EstadoLocal;
+  cerrada_desde?: string;
+  /** Fecha del listado DEIS, 'AAAA-MM-DD'. */
+  fecha_dato?: string;
+  fecha_corte?: string;
+}
+
+export type DependenciaSalud =
+  | "Municipal" | "Servicio de Salud" | "Privado" | "Fuerzas Armadas y de Orden"
+  | "Gendarmería" | "Otra";
+
+/** institucional = FFAA, Carabineros, PDI y Gendarmería: población cerrada. */
+export type SistemaSalud = "publico" | "privado" | "institucional";
+
+export type FormatoSalud = "hospital" | "clinica" | "aps" | "urgencia" | "posta" | "centro_medico";
+
+export type NivelAtencionSalud = "primario" | "secundario" | "terciario";
+
 // === DEMOGRAFÍA ===
 
 /**

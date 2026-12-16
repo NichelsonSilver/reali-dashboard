@@ -1,0 +1,93 @@
+id,nombre,cadena,tipo,formato,direccion,comuna,cod_comuna,region,lat,lon,nivel,urgencia,coord_dudosa,estado,cerrada_desde,fecha_dato,fecha_corte
+deis-112608,COSAM Ñuñoa,Municipal,publico,centro_medico,Pichidangui 3650,Ñuñoa,13120,Metropolitana,-33.471996,-70.593605,secundario,0,0,activa,,2026-12-08,2026-11
+deis-200236,Centro Comunitario de Salud Familiar Villa Olímpica,Municipal,publico,aps,Avenida Salvador 1350,Ñuñoa,13120,Metropolitana,-33.46407,-70.62052,primario,0,0,activa,,2026-12-08,2026-11
+deis-112611,COSAM Provisam,Municipal,publico,centro_medico,Manuel Montt 2051,Providencia,13123,Metropolitana,-33.446577,-70.61415,secundario,0,0,activa,,2026-12-08,2026-11
+deis-200037,Centro Comunitario de Salud Familiar Elena Caffarena,Municipal,publico,aps,Marín 520,Providencia,13123,Metropolitana,-33.44365,-70.62476,primario,0,0,activa,,2026-12-08,2026-11
+deis-200143,SAPU Aguilucho,Municipal,publico,urgencia,El Aguilucho 3235,Providencia,13123,Metropolitana,-33.443182,-70.597762,primario,1,0,activa,,2026-12-08,2026-11
+deis-200265,Centro Comunitario de Salud Familiar Andacollo,Municipal,publico,aps,Andacollo 1661,Providencia,13123,Metropolitana,-33.43767,-70.60625,primario,0,0,activa,,2026-12-08,2026-11
+deis-112810,SAPU Rosita Renard,Municipal,publico,urgencia,Las Encinas 2801,Ñuñoa,13120,Metropolitana,-33.469329,-70.602479,primario,1,0,activa,,2026-12-08,2026-11
+deis-200389,Centro Comunitario de Salud Familiar Amapolas,Municipal,publico,aps,Amapolas 4899,Ñuñoa,13120,Metropolitana,-33.44031,-70.58001,primario,0,0,activa,,2026-12-08,2026-11
+deis-112310,Centro de Salud Familiar Rosita Renard,Municipal,publico,aps,Las Encinas 2801,Ñuñoa,13120,Metropolitana,-33.46924,-70.6029,primario,0,0,activa,,2026-12-08,2026-11
+deis-112311,Centro de Salud Familiar Salvador Bustos,Municipal,publico,aps,Avenida Grecia 4369,Ñuñoa,13120,Metropolitana,-33.466,-70.58777,primario,0,0,activa,,2026-12-08,2026-11
+deis-200226,Centro Médico y Dental ISP,Privado,privado,centro_medico,Marathon 1000,Ñuñoa,13120,Metropolitana,-33.464262,-70.614717,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112241,Clínica Oriente,Privado,privado,clinica,Cauquenes 92,Ñuñoa,13120,Metropolitana,-33.455177,-70.576257,,0,0,activa,,2026-12-08,2026-11
+deis-112990,Centro Vida Integra de Ñuñoa,Privado,privado,centro_medico,Avenida Pedro de Valdivia 3505,Ñuñoa,13120,Metropolitana,-33.454713,-70.605312,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112281,Centro Médico Irarrázaval Red de Salud UC CHRISTUS,Privado,privado,centro_medico,Avenida Irarrázaval 4949,Ñuñoa,13120,Metropolitana,-33.454705,-70.579456,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112519,Centro Médico y Dental MegaSalud Ñuñoa,Privado,privado,centro_medico,Avenida Irarrázaval 2303,Ñuñoa,13120,Metropolitana,-33.45434,-70.607091,secundario,0,0,activa,,2026-12-08,2026-11
+deis-200308,Centro Médico - PDI,Fuerzas Armadas y de Orden,institucional,centro_medico,Brown Norte 235,Ñuñoa,13120,Metropolitana,-33.453135,-70.591437,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112252,Clínica Psiquiatrica Renacer,Privado,privado,clinica,Capitán Orella 2404,Ñuñoa,13120,Metropolitana,-33.4526019,-70.6063138,,0,0,activa,,2026-12-08,2026-11
+deis-112999,Clínica Corporación de Ayuda al Paciente Mental,Privado,privado,clinica,Avenida Condell 1890,Ñuñoa,13120,Metropolitana,-33.452597,-70.623869,,0,0,activa,,2026-12-08,2026-11
+deis-112240,Hospital Carabineros,Fuerzas Armadas y de Orden,institucional,hospital,Simón Bolívar 2200,Ñuñoa,13120,Metropolitana,-33.450658,-70.608463,terciario,1,0,activa,,2026-12-08,2026-11
+deis-112217,Clínica Recuperación Alcohol Alfa,Privado,privado,clinica,Avenida Simón Bolívar 2581,Ñuñoa,13120,Metropolitana,-33.450314,-70.604116,,0,0,activa,,2026-12-08,2026-11
+deis-112228,Clínica San Andrés,Privado,privado,clinica,Los Jesuitas 695,Providencia,13123,Metropolitana,-33.4446,-70.6223,,0,0,activa,,2026-12-08,2026-11
+deis-112301,Centro de Salud Familiar Dr. Hernán Alessandri,Municipal,publico,aps,Los Jesuitas 857,Providencia,13123,Metropolitana,-33.44423,-70.62043,primario,0,0,activa,,2026-12-08,2026-11
+deis-200198,Centro Médico HTS SpA,Privado,privado,centro_medico,Avenida Vicuña Mackenna 210,Providencia,13123,Metropolitana,-33.444151,-70.63295,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112279,Consultorio Escuela de Carabineros de Chile,Fuerzas Armadas y de Orden,institucional,centro_medico,Antonio Varas 1842,Providencia,13123,Metropolitana,-33.44386,-70.6119,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112244,Hospital del Trabajador Santiago,Privado,privado,hospital,Ramón Carnicer 185,Providencia,13123,Metropolitana,-33.443625,-70.632551,terciario,1,0,activa,,2026-12-08,2026-11
+deis-112303,Centro de Salud Familiar Aguilucho,Municipal,publico,aps,El Aguilucho 3292,Providencia,13123,Metropolitana,-33.44267,-70.5971,primario,0,0,activa,,2026-12-08,2026-11
+deis-200917,Instituto Oftalmológico Dr. David Bitran,Privado,privado,centro_medico,Avenida Salvador 943,Providencia,13123,Metropolitana,-33.442344,-70.624128,secundario,0,0,activa,,2026-12-08,2026-11
+deis-200091,Mirandes S.P.A.,Privado,privado,clinica,Avenida Salvador 726,Providencia,13123,Metropolitana,-33.4401435,-70.6243187,,0,0,activa,,2026-12-08,2026-11
+deis-112254,Instituto Clínico Oncológico Fundación Arturo López Pérez,Privado,privado,clinica,Rancagua 878,Providencia,13123,Metropolitana,-33.43913,-70.62242,terciario,0,0,activa,,2026-12-08,2026-11
+deis-112502,Clínica Las Acacias,Privado,privado,clinica,Avenida Salvador 537,Providencia,13123,Metropolitana,-33.43878,-70.62518,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112269,Instituto de Enfermedades Circulatorias,Privado,privado,centro_medico,Miguel Claro 988,Providencia,13123,Metropolitana,-33.438456,-70.618338,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112218,Clínica Miguel Claro,Privado,privado,clinica,Miguel Claro 988,Providencia,13123,Metropolitana,-33.438311,-70.618322,,0,0,activa,,2026-12-08,2026-11
+deis-112103,Instituto Nacional de Enfermedades Respiratorias y Cirugía Torácica,Servicio de Salud,publico,hospital,José Manuel Infante 717,Providencia,13123,Metropolitana,-33.437988,-70.621882,terciario,1,0,activa,,2026-12-08,2026-11
+deis-112960,Dilab,Privado,privado,centro_medico,"Avenida Vicuña Mackenna, Piso 1 6",Providencia,13123,Metropolitana,-33.437953,-70.634743,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112104,Instituto de Neurocirugía Dr. Alfonso Asenjo,Servicio de Salud,publico,hospital,Avenida José M. Infante 553,Providencia,13123,Metropolitana,-33.436888,-70.622448,terciario,1,0,activa,,2026-12-08,2026-11
+deis-112100,Hospital Del Salvador de Santiago,Servicio de Salud,publico,hospital,Avenida Salvador 364,Providencia,13123,Metropolitana,-33.43664,-70.624493,terciario,1,0,activa,,2026-12-08,2026-11
+deis-200843,Instituto Radiológico Providencia,Privado,privado,centro_medico,Avenida Providencia 199,Providencia,13123,Metropolitana,-33.436374,-70.631223,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112205,Clínica Psiquiatrica Bretaña,Privado,privado,clinica,Avenida Francisco Bilbao 2638,Providencia,13123,Metropolitana,-33.43594,-70.59623,,0,0,activa,,2026-12-08,2026-11
+deis-200904,AMIM,Privado,privado,centro_medico,"Avenida Los Leones, oficina 206 1727",Providencia,13123,Metropolitana,-33.435106,-70.626164,secundario,0,0,activa,,2026-12-08,2026-11
+deis-200046,Diagnóstika,Privado,privado,centro_medico,Salvador 135,Providencia,13123,Metropolitana,-33.43499,-70.626325,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112106,Instituto Nacional Geriátrico Presidente Eduardo Frei Montalva,Servicio de Salud,publico,hospital,José Manuel Infante 370,Providencia,13123,Metropolitana,-33.434825,-70.622227,terciario,1,0,activa,,2026-12-08,2026-11
+deis-112954,Red Salud Providencia ex Clínica AvanSalud Providencia,Privado,privado,clinica,Avenida Salvador 100,Providencia,13123,Metropolitana,-33.4343299,-70.6258155,terciario,1,0,activa,,2026-12-08,2026-11
+deis-200895,Centro de Atencion Integral Providencia,Privado,privado,centro_medico,General Salvo 331,Providencia,13123,Metropolitana,-33.434704,-70.601625,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112982,MegaSalud,Privado,privado,centro_medico,Salvador 100,Providencia,13123,Metropolitana,-33.434342,-70.625991,secundario,0,0,activa,,2026-12-08,2026-11
+deis-200905,Orlandi Oncología,Privado,privado,centro_medico,General Salvo 159,Providencia,13123,Metropolitana,-33.434315,-70.623886,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112987,Clínica New Clinic,Privado,privado,clinica,Los Leones 1588,Providencia,13123,Metropolitana,-33.433876,-70.601276,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112211,Clínica Indisa,Privado,privado,clinica,Avenida Santa María 1810,Providencia,13123,Metropolitana,-33.4211017,-70.6184368,terciario,1,0,activa,,2026-12-08,2026-11
+deis-112249,Clínica Santa María,Privado,privado,clinica,Avenida Santa María 410,Providencia,13123,Metropolitana,-33.43282,-70.62822,terciario,1,0,activa,,2026-12-08,2026-11
+deis-112505,Centro Servicios Médicos Santa María,Privado,privado,centro_medico,Avenida Santa María 410,Providencia,13123,Metropolitana,-33.432418,-70.628116,secundario,0,0,activa,,2026-12-08,2026-11
+deis-200294,Centro Médico Manuel Montt ex Centro Clínico Integral Las Lilas,Privado,privado,centro_medico,Avenida Manuel Montt 427,Providencia,13123,Metropolitana,-33.432144,-70.618483,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112302,Centro de Salud Familiar Dr. Alfonso Leng,Municipal,publico,aps,Avenida Manuel Montt 303,Providencia,13123,Metropolitana,-33.43141,-70.61881,primario,0,0,activa,,2026-12-08,2026-11
+deis-112102,Hospital de Niños Dr. Luis Calvo Mackenna,Servicio de Salud,publico,hospital,Avenida Antonio Varas 360,Providencia,13123,Metropolitana,-33.429848,-70.6145273,terciario,1,0,activa,,2026-12-08,2026-11
+deis-112267,Departamento de Bienestar Social de la Dirección General de Aeronáutica Civil,Fuerzas Armadas y de Orden,institucional,centro_medico,Avenida Eliodoro Yáñez 2394,Providencia,13123,Metropolitana,-33.429817,-70.603116,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112246,Clínica Europa,Privado,privado,clinica,Avenida Pedro de Valdivia 483,Providencia,13123,Metropolitana,-33.42785,-70.61109,,0,0,activa,,2026-12-08,2026-11
+deis-112955,Dirección Previsional de Carabineros de Chile,Fuerzas Armadas y de Orden,institucional,centro_medico,Santa Beatriz 171,Providencia,13123,Metropolitana,-33.4262,-70.61847,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112282,Centro Médico y Dental Antonio Varas del Banco del Estado de Chile,Privado,privado,centro_medico,Avenida Providencia 1722,Providencia,13123,Metropolitana,-33.426086,-70.615578,secundario,0,0,activa,,2026-12-08,2026-11
+deis-200937,SanaSalud Pedro de Valdivia,Privado,privado,centro_medico,Avenida Pedro de Valdivia 195,Providencia,13123,Metropolitana,-33.425363,-70.613927,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112276,CLINICA ESTETICA LIFECHOICE SPA,Privado,privado,clinica,Pérez Valenzuela 1551,Providencia,13123,Metropolitana,-33.42517,-70.61953,,0,0,activa,,2026-12-08,2026-11
+deis-112221,Centro Médico y Dental Redsalud Pedro de Valdivia,Privado,privado,centro_medico,Nueva Providencia 1920,Providencia,13123,Metropolitana,-33.425073,-70.613175,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112500,Centro Integramédica Barcelona,Privado,privado,centro_medico,Barcelona 2116,Providencia,13123,Metropolitana,-33.42464,-70.610459,secundario,0,0,activa,,2026-12-08,2026-11
+deis-200193,Clínica WLK,Privado,privado,clinica,Avenida Los Leones 485,Providencia,13123,Metropolitana,-33.42421,-70.60457,,0,0,activa,,2026-12-08,2026-11
+deis-200842,Clínica Oftalmológica Providencia,Privado,privado,clinica,Avenida Andres Bello 2167,Providencia,13123,Metropolitana,-33.421029,-70.612059,,0,0,activa,,2026-12-08,2026-11
+deis-112525,Centro Vida Integra Providencia,Privado,privado,centro_medico,Avenida 11 de Septiembre 2350,Providencia,13123,Metropolitana,-33.420859,-70.607217,secundario,0,0,activa,,2026-12-08,2026-11
+deis-112277,Centro Médico Vida Integra Tobalaba,Privado,privado,centro_medico,Tobalaba 155,Providencia,13123,Metropolitana,-33.419313,-70.60058,secundario,0,0,activa,,2026-12-08,2026-11
+deis-114104,Hospital Metropolitano (Ex Militar),Servicio de Salud,publico,hospital,Holanda 50,Providencia,13123,Metropolitana,-33.418942,-70.605168,terciario,0,0,activa,,2026-12-08,2026-11
+deis-114161,Centro de Sangre y Tejidos Metropolitano,Servicio de Salud,publico,centro_medico,Avenida Vitacura 115,Providencia,13123,Metropolitana,-33.41889,-70.605024,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201122,Workmed Salud Ocupacional,Privado,privado,centro_medico,Avenida Manuel Montt (oficina 501 ) 425,Providencia,13123,Metropolitana,-33.432343,-70.618401,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201173,Centro Médico del Trabajador Providencia,Privado,privado,centro_medico,Barcelona 2050,Providencia,13123,Metropolitana,-33.425065,-70.61104,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201188,Centro Atencion de Salud Mutual Providencia,Privado,privado,centro_medico,Avda. Pedro de Valdivia # 438,Providencia,13123,Metropolitana,-33.427423,-70.610581,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201197,RedSalud Ñuñoa,Privado,privado,centro_medico,Avenida Irarrázaval 2305,Ñuñoa,13120,Metropolitana,-33.454426,-70.606317,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201199,SONORAD LAS BELLOTAS,Privado,privado,centro_medico,Las Bellotas 200,Providencia,13123,Metropolitana,-33.422268,-70.608105,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201202,Corporación Nacional del Cáncer,Privado,privado,centro_medico,Seminario 86,Providencia,13123,Metropolitana,-33.440183,-70.629898,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201205,Médicos de Cuba,Privado,privado,centro_medico,Avenida Irarrázaval 3628,Ñuñoa,13120,Metropolitana,-33.455123,-70.592696,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201208,Instituto de la Visión,Privado,privado,centro_medico,Avenida Salvador 443,Providencia,13123,Metropolitana,-33.437888,-70.62546,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201231,Centro Médico Docente Asistencial USS,Privado,privado,centro_medico,Calle Carmen Sylva 2444,Providencia,13123,Metropolitana,-33.424747,-70.60306,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201264,Centro Médico Workmed,Privado,privado,centro_medico,Avenida Manuel Montt 427,Providencia,13123,Metropolitana,-33.432345,-70.618232,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201306,Centro de Diagnóstico y Laboratorio Clínica ASTRA,Privado,privado,centro_medico,Avenida Salvador 281,Providencia,13123,Metropolitana,-33.436426,-70.625845,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201309,Centro médico Dávila Ñuñoa,Privado,privado,centro_medico,"Avenida Irarrázaval (local 31, Piso 3) 2401",Ñuñoa,13120,Metropolitana,-33.454306,-70.606482,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201426,Clínica Vida Estética,Privado,privado,clinica,Eliodoro Yáñez 1759,Providencia,13123,Metropolitana,-33.432437,-70.612965,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201432,CLINICA VIVECLINIC SPA,Privado,privado,clinica,Avenida Los Leones 1575,Providencia,13123,Metropolitana,-33.43384,-70.601916,terciario,0,0,activa,,2026-12-08,2026-11
+deis-201452,MEDICENTER PROVIDENCIA,Privado,privado,centro_medico,Avda. Nueva Providencia 2155,Providencia,13123,Metropolitana,-33.423249,-70.61001,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201573,INSTITUTO OFTALMOLOGICO INTEGRAL,Privado,privado,centro_medico,Avenida Holanda 93 y 95 93,Providencia,13123,Metropolitana,-33.42016948,-70.60408176,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201734,IntegraMédica S.A. Ñuñoa,Privado,privado,centro_medico,"Avenida Irarrazaval 2401, local 15 2401",Ñuñoa,13120,Metropolitana,-33.45413644,-70.6065274,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201792,Clínica San Diego,Privado,privado,centro_medico,Avenida Tobalaba 4543,Ñuñoa,13120,Metropolitana,-33.43453408,-70.58201688,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201799,ONCOVIDA,Privado,privado,centro_medico,"Manuel Montt, oficina 101 427",Providencia,13123,Metropolitana,-33.43231889,-70.61824169,secundario,0,0,activa,,2026-12-08,2026-11
+deis-201853,SAR Centro de Urgencia Ñuñoa,Municipal,publico,urgencia,Avenida Grecia 3980,Ñuñoa,13120,Metropolitana,-33.4647652,-70.5895234,primario,1,0,activa,,2026-12-08,2026-11
+deis-202060,Clinica Traumatológica Los Conquistadores,Privado,privado,centro_medico,Los Conquistadores 2817,Providencia,13123,Metropolitana,-33.41280855,-70.6080611,secundario,0,0,activa,,2026-12-08,2026-11
+deis-202063,CENTRO MEDICO INSTITUTO ONCOLOGICO FALP ANTONIO VARAS,Privado,privado,centro_medico,AVDA. ANTONIO VARAS 621,Providencia,13123,Metropolitana,-33.43321651,-70.61598871,secundario,0,0,activa,,2026-12-08,2026-11
+deis-202071,CLINICA MEDICA ALMIRANTE PASTENE,Privado,privado,centro_medico,Almirante Pastene 71,Providencia,13123,Metropolitana,-33.4275852,-70.61958722,secundario,0,0,activa,,2026-12-08,2026-11
+deis-202252,INTEGRAMEDICA SUCURSAL LA CONCEPCION,Privado,privado,centro_medico,La Concepción (piso N° 1) 206,Providencia,13123,Metropolitana,-33.42433158,-70.6164699,secundario,0,0,activa,,2026-12-08,2026-11
+deis-202260,FAST CLINIC LOS LEONES,Privado,privado,centro_medico,Avenida Suecia (LOCAL 02 y 08) 24,Providencia,13123,Metropolitana,-33.42069409,-70.6084422,secundario,0,0,activa,,2026-12-08,2026-11
+deis-202390,CECOSF Dr. Jorge Jimenez de la Jara,Municipal,publico,aps,Seminario 867,Ñuñoa,13120,Metropolitana,-33.453003,-70.627338,primario,0,0,activa,,2026-12-08,2026-11
