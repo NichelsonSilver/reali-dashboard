@@ -19,7 +19,7 @@ import {
 } from "../utils/analogos";
 import { ResultadoApertura, conLambda, lambdasDisponibles, referenciaVenta, simularApertura, ventasBase } from "../utils/ventasHuff";
 import { useModeloVentas } from "../hooks/useModeloVentas";
-import { ScoreSitio, calcularScore } from "../utils/scoring";
+import { ScoreSitio, CLASES_SCORE, calcularScore } from "../utils/scoring";
 import { useCapaNSE, useManzanasRM, Manzanas } from "../hooks/useGeoCapas";
 
 
@@ -360,7 +360,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
               </div>
             </div>
             <div style={{ textAlign: "center", minWidth: 110 }}>
-              <div style={{ fontSize: 34, fontWeight: 800, color: !ev.score ? "#8A92A3" : ev.score.score >= 55 ? "#2D8A6B" : ev.score.score >= 35 ? "#D4A017" : "#C13B3B", lineHeight: 1 }}>
+              <div style={{ fontSize: 34, fontWeight: 800, color: !ev.score ? "#8A92A3" : ev.score.score >= CLASES_SCORE[2].desde ? "#2D8A6B" : ev.score.score >= CLASES_SCORE[1].desde ? "#D4A017" : "#C13B3B", lineHeight: 1 }}>
                 {ev.score ? ev.score.score : "s/d"}
               </div>
               <div style={{ fontSize: 10, color: "#5D6880", marginTop: 2, display: "flex", alignItems: "center", justifyContent: "center" }}>

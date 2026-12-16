@@ -102,12 +102,13 @@ describe("calcularScore", () => {
     }
   });
 
-  it("clasifica en los umbrales 75 / 55 / 35", () => {
+  it("clasifica en los umbrales 75 / 60 / 35", () => {
     expect(calcularScore(rasgos(), ap(REF), EJE, REF).clasificacion).toBe("Alto potencial");
     // sin venta: 10 NSE + 10 eje + 25 canibalización = 45, nunca atractivo
     expect(calcularScore(rasgos(), ap(0), EJE, REF).clasificacion).toBe("Evaluar con cautela");
-    // un cuarto de la referencia: 13,75 más = 59
-    expect(calcularScore(rasgos(), ap(REF / 4), EJE, REF).clasificacion).toBe("Atractivo");
+    // un cuarto de la referencia: 13,75 más = 59, todavía bajo el corte
+    expect(calcularScore(rasgos(), ap(REF / 4), EJE, REF).clasificacion).toBe("Evaluar con cautela");
+    expect(calcularScore(rasgos(), ap(REF * 0.3), EJE, REF).clasificacion).toBe("Atractivo");
     expect(calcularScore(rasgos({ pctNSEAlto: 0 }), ap(REF * 0.1, 1), [], REF)
       .clasificacion).toBe("Descartable");
   });

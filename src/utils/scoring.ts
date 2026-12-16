@@ -67,7 +67,7 @@ export interface ScoreSitio {
 export const CLASES_SCORE: { desde: number; clasificacion: ScoreSitio["clasificacion"] }[] = [
   { desde: 0, clasificacion: "Descartable" },
   { desde: 35, clasificacion: "Evaluar con cautela" },
-  { desde: 55, clasificacion: "Atractivo" },
+  { desde: 60, clasificacion: "Atractivo" },
   { desde: 75, clasificacion: "Alto potencial" },
 ];
 
