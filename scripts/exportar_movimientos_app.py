@@ -110,6 +110,19 @@ def sin_fuera_de_conteo(mov, entradas):
     if quitar.any():
         print(f"  → {int(quitar.sum())} movimientos de ids fuera del conteo en {maestros[-1].name} "
               f"(duplicados o reemplazados): {mov.loc[quitar, 'movimiento'].value_counts().to_dict()}")
+    mov = mov[~quitar]
+    return sin_traslados(mov, m)
+
+
+def sin_traslados(mov, maestro):
+    """Quita la apertura del local nuevo de cada traslado, y solo esa: la que se
+    detectó en el corte en que el viejo desapareció. Las demás son reales."""
+    t = maestro[maestro["estado"] == "trasladada"]
+    pares = set(zip(t["duplicado_de"].astype(str), t["cerrada_desde"].astype(str)))
+    quitar = pd.Series([mv == "apertura" and (str(i), str(mes)) in pares for i, mv, mes in
+                        zip(mov["id"], mov["movimiento"], mov["mes_deteccion"])], index=mov.index, dtype=bool)
+    if quitar.any():
+        print(f"  → {int(quitar.sum())} aperturas que son traslados: {sorted(mov.loc[quitar, 'id'])}")
     return mov[~quitar]
 
 

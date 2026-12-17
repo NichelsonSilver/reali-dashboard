@@ -1,7 +1,6 @@
 id,movimiento,mes_deteccion,cadena,tipo,formato,nombre,direccion,comuna,region,lat,lon
 h5541,apertura,2026-08,Cruz Verde,cadena,farmacia,CRUZ VERDE,"Calle Suecia 55,",Providencia,Metropolitana,-33.421268,-70.607897
 h5799,apertura,2026-08,Cruz Verde,cadena,farmacia,CRUZ VERDE,"Avenida Luis Thayer Ojeda 150,",Providencia,Metropolitana,-33.418026,-70.604292
-h13163,apertura,2026-08,Dr. Simi,cadena,farmacia,Del Dr. Simi,"Avenida Providencia 1478,",Providencia,Metropolitana,-33.427589,-70.617746
 h13224,apertura,2026-08,Dr. Simi,cadena,farmacia,Del Dr. Simi,"Avenida Vicuña Mackenna 1300,",Ñuñoa,Metropolitana,-33.458422,-70.628882
 h12999,apertura,2026-08,Independiente,independiente,farmacia,FALP Santa Isabel,"Avenida Santa Isabel 1001,",Providencia,Metropolitana,-33.445263,-70.617853
 h13241,apertura,2026-08,Independiente,independiente,farmacia,Farmanorte,"Calle Condell 480,",Providencia,Metropolitana,-33.43948,-70.627209
@@ -20,5 +19,4 @@ h13288,apertura,2026-09,Salcobrand,cadena,farmacia,SALCOBRAND,"Avenida Francisco
 h13344,apertura,2026-10,Independiente,independiente,farmacia,ALKOSTO,"Avenida Providencia 2296,",Providencia,Metropolitana,-33.420408,-70.608025
 h13450,apertura,2026-11,Independiente,independiente,farmacia,Lua,"Calle San Pío X 2451,",Providencia,Metropolitana,-33.4212614,-70.6042344
 h13434,apertura,2026-11,Independiente,independiente,farmacia,FARMALYM,"Avenida Alcalde Jorge Monckeberg 756,",Ñuñoa,Metropolitana,-33.4617978,-70.5846641
-h1478,cierre,2026-11,Dr. Simi,cadena,farmacia,DEL DR. SIMI,"Providencia 1470,",Providencia,Metropolitana,-33.427661,-70.617617
 h7696,cierre,2026-11,Maicao,cadena,perfumeria,MAICAO,"Avenida Manuel Antonio Matta N° 60, Local 12,",Ñuñoa,Metropolitana,-33.45502,-70.628603

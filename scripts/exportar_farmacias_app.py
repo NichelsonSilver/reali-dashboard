@@ -195,7 +195,7 @@ def exportar(maestro_path, salida, solo_verificar=False):
     # un local más: una inscripción repetida o el id de una fuente que la
     # cadena ya no usa. Tampoco se publican ni se cuentan.
     if "estado" in maestro.columns:
-        fuera = maestro["estado"].isin(["cerrada", "duplicado", "reemplazada"])
+        fuera = maestro["estado"].isin(["cerrada", "duplicado", "reemplazada", "trasladada"])
         print(f"  → estado: {maestro['estado'].value_counts().to_dict()} "
               f"({int(fuera.sum())} cerradas, duplicadas o reemplazadas no se publican)")
         maestro = maestro[~fuera]
