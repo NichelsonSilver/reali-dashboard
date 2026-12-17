@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DemografiaCenso, Farmacia } from "../types";
 import { useGseAim } from "../hooks/useGseAim";
 import { useIgvust } from "../hooks/useIgvust";
@@ -18,6 +18,7 @@ import { C, Cifra, LeyendaNSE, bajada, fmt, nota, pct0, selector, tarjeta, titul
 import {
   AccesoPorNSE, CuartilesVulnerabilidad, EdadesVsChile, FilaComuna, ListaBarrios, NSEPorComuna, TablaComunas, TiposPorCuartil,
 } from "./PiezasDemografia";
+import { useEsMovil } from "../hooks/useEsMovil";
 
 const PESOS: PesosDemografia = pesosRaw;
 const CUARTILES = leerCuartiles(accesoRaw.cuartiles as FilaCuartil[]);
@@ -61,6 +62,10 @@ export default function PageDemografia({ farmacias, demografia }: Props) {
 
   const [cutFiltro, setCutFiltro] = useState<number | null>(null);
   const [barrio, setBarrio] = useState<Barrio | null>(null);
+  // En celular la lista de barrios queda bajo el mapa: al elegir uno, se vuelve a él.
+  const movil = useEsMovil();
+  const mapaRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (barrio && movil) mapaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [barrio, movil]);
   const cuts = useMemo(() => new Set(cutFiltro != null ? [cutFiltro] : comunas.keys()), [cutFiltro, comunas]);
 
   // ── Barrio a barrio ──
@@ -130,7 +135,7 @@ export default function PageDemografia({ farmacias, demografia }: Props) {
   const cargandoMapa = !medidas && !errorManzanas && !errorNSE;
 
   return (
-    <div style={{ flex: 1, overflowY: "auto", background: "#F4F1EA", padding: "18px 24px 32px" }}>
+    <div className="pagina" style={{ flex: 1, overflowY: "auto", background: "#F4F1EA", padding: "18px 24px 32px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
         <p style={{ ...bajada, margin: 0, fontSize: 12.5 }}>Quién vive en la zona, qué tan cerca le queda una farmacia y cómo se compara con el país.</p>
         <select aria-label="Comuna" value={cutFiltro ?? ""} style={selector}
@@ -150,7 +155,7 @@ export default function PageDemografia({ farmacias, demografia }: Props) {
       {/* ── Barrio a barrio ── */}
       <h2 style={titulo}>Barrio a barrio: quién tiene la farmacia cerca</h2>
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-4">
-        <div style={{ ...tarjeta, padding: 0, overflow: "hidden", minHeight: 520, position: "relative", isolation: "isolate" }}>
+        <div ref={mapaRef} style={{ ...tarjeta, padding: 0, overflow: "hidden", minHeight: movil ? 420 : 520, position: "relative", isolation: "isolate" }}>
           <div style={{ position: "absolute", inset: 0 }}>
             {medidas && medidas.length > 0 && medidas.length <= MAX_MANZANAS_MAPA && manzanas
               ? <MapaDemografia manzanas={manzanas} medidas={medidas} farmacias={enMapa} barrio={barrio} clave={String(cutFiltro)} />

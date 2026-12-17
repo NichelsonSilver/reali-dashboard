@@ -212,7 +212,7 @@ footer{background:var(--graphite);border-top:1px solid rgba(255,255,255,0.06);pa
   .hero{padding:100px 24px 60px}
   .hero-tagline-center h1 br{display:none} /* el quiebre manual solo tiene sentido en desktop */
   .hero-grid{grid-template-columns:1fr}
-  .hero-stats{grid-template-columns:1fr 1fr}
+  .hero-stats{grid-template-columns:1fr 1fr!important} /* las páginas fijan 4 columnas inline */
   .hero-tagline-center{padding:0 24px 32px}
   .section{padding:72px 24px}
   .services-grid,.services-grid.dos{grid-template-columns:1fr}
@@ -366,4 +366,13 @@ body{background:#ffffff;color:#0B1A2E}
   .mod-grid{grid-template-columns:1fr}
   .data-sources{grid-template-columns:1fr 1fr}
   .cta-banner{padding:40px 24px}
+}
+
+/* En celular el botón no cabe junto al logo; "Contacto" y el demo siguen en el menú */
+@media(max-width:520px){
+  .nav-cta .btn-primary{display:none}
+  .nav-burger{min-width:44px;min-height:44px;align-items:center;justify-content:center}
+  .hero-cifras{padding:24px 0 0!important}
+  .stat-card{padding:20px 16px}
+  .stat-num{font-size:28px}
 }

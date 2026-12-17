@@ -83,7 +83,7 @@ export default function ModalMovimientos({ movimientos, periodo, inicial, onCerr
           {filas.length === 0 ? (
             <div style={{ padding: 24, fontSize: 12.5, color: C.text3 }}>Sin movimientos en la selección.</div>
           ) : (
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, color: C.text2 }}>
+            <table className="listado-movs" style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, color: C.text2 }}>
               <thead>
                 <tr>
                   <th style={th}>Movimiento</th><th style={th}>Marca</th><th style={th}>Dirección</th>

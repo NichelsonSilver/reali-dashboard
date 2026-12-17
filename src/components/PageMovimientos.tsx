@@ -85,7 +85,7 @@ export default function PageMovimientos() {
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", background: C.bg }}>
       {/* Toolbar */}
-      <div style={{ padding: "10px 18px", borderBottom: `1px solid ${C.border}`, display: "flex", alignItems: "center", gap: 8, flexShrink: 0, background: C.bgCard }}>
+      <div className="barra" style={{ padding: "10px 18px", borderBottom: `1px solid ${C.border}`, display: "flex", alignItems: "center", gap: 8, flexShrink: 0, background: C.bgCard }}>
         <span style={{ fontSize: 11, color: C.text3, marginRight: 2 }}>Año:</span>
         {anios.map((a) => (
           <button
@@ -97,12 +97,12 @@ export default function PageMovimientos() {
             {a}
           </button>
         ))}
-        <span style={{ fontSize: 10.5, color: C.text3, marginLeft: 8 }}>
+        <span className="barra-nota" style={{ fontSize: 10.5, color: C.text3, marginLeft: 8 }}>
           Mes de <b>detección</b> en el registro MINSAL, no de inauguración
           {ultimo && <> · último corte {MESES_CORTO[Number(ultimo.slice(5)) - 1]} {ultimo.slice(0, 4)}</>}
           {datos.some((d) => d.cadena === "Maicao") && <> · en Maicao cierra la <b>farmacia</b>; la tienda puede seguir abierta</>}
         </span>
-        <div style={{ flex: 1 }} />
+        <div className="barra-separador" style={{ flex: 1 }} />
         {datos.slice(0, 4).map((d) => (
           <div key={d.cadena} style={{ display: "flex", alignItems: "center", gap: 5, padding: "4px 12px", background: C.bg, border: `1px solid ${C.border}`, borderRadius: 6 }}>
             <span style={{ width: 7, height: 7, borderRadius: "50%", background: COLORES_CADENA[d.cadena as CadenaFarmaceutica], display: "inline-block" }} />
@@ -113,11 +113,11 @@ export default function PageMovimientos() {
       </div>
 
       {/* Tabla */}
-      <div style={{ flex: 1, overflowX: "auto", overflowY: "auto" }}>
+      <div className="tabla-fija" style={{ flex: 1, overflowX: "auto", overflowY: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 270 + 64 * visibles.length }}>
           <thead style={{ position: "sticky", top: 0, zIndex: 10 }}>
             <tr>
-              <th style={{ ...thSt, width: 120, borderRight: `1px solid ${C.border}` }}>Cadena</th>
+              <th className="col-fija" style={{ ...thSt, width: 120, borderRight: `1px solid ${C.border}` }}>Cadena</th>
               <th style={{ ...thSt, width: 90, borderRight: `1px solid ${C.border}` }}>Movimiento</th>
               {visibles.map((i) => MESES_CORTO[i]).map((m) => (
                 <th key={m} style={{ ...thSt, textAlign: "center", minWidth: 64, borderRight: `1px solid ${C.bg2}` }}>{m}</th>
@@ -179,7 +179,7 @@ function MovimientoRows({
     <>
       {/* Aperturas */}
       <tr style={{ background: C.bgCard }}>
-        <td rowSpan={3} style={{ padding: "0 14px", verticalAlign: "middle", borderRight: `1px solid ${C.border}`, borderBottom: `2px solid ${C.border}` }}>
+        <td rowSpan={3} className="col-fija" style={{ padding: "0 14px", verticalAlign: "middle", borderRight: `1px solid ${C.border}`, borderBottom: `2px solid ${C.border}` }}>
           <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
             <span style={{ width: 8, height: 8, borderRadius: "50%", background: col, flexShrink: 0, display: "inline-block" }} />
             <span style={{ fontWeight: 600, color: C.text, fontSize: 12 }}>{cadena}</span>

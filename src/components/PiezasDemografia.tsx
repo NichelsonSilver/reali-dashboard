@@ -29,7 +29,7 @@ export function CuartilesVulnerabilidad({ filas, propios }: { filas: LecturaCuar
   const cols = "minmax(96px,0.8fr) minmax(0,1.6fr) 78px 78px";
   return (
     <div style={{ marginTop: 12 }}>
-      <div style={{ display: "grid", gridTemplateColumns: cols, gap: 12, paddingBottom: 6 }}>
+      <div className="cuartil" style={{ display: "grid", gridTemplateColumns: cols, gap: 12, paddingBottom: 6 }}>
         <div />
         <div style={{ display: "flex", gap: 14, fontSize: 10.5, color: C.text2, alignSelf: "end" }}>
           {[["Población", C.apagado], ["Farmacias", C.accent]].map(([t, c]) => (
@@ -42,7 +42,7 @@ export function CuartilesVulnerabilidad({ filas, propios }: { filas: LecturaCuar
       {filas.map((f) => {
         const mias = propios.get(f.cuartil) ?? [];
         return (
-          <div key={f.cuartil} style={{ display: "grid", gridTemplateColumns: cols, gap: 12, alignItems: "center", padding: "9px 0", borderTop: `1px solid ${C.border}` }}>
+          <div key={f.cuartil} className="cuartil" style={{ display: "grid", gridTemplateColumns: cols, gap: 12, alignItems: "center", padding: "9px 0", borderTop: `1px solid ${C.border}` }}>
             <div>
               <div style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{nombreCuartil(f.cuartil)}</div>
               <div style={{ fontSize: 10.5, color: mias.length ? C.accentText : C.text3, fontWeight: mias.length ? 600 : 400 }}>
@@ -141,7 +141,7 @@ export function ListaBarrios({ barrios, nombres, elegido, onElegir }: {
           <span title="NSE estimado del barrio" style={{ background: COLOR_NSE[b.nse], color: "#fff", fontSize: 11, fontWeight: 700, borderRadius: 5, padding: "4px 0", textAlign: "center" }}>{b.nse}</span>
           <span>
             <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: C.text }}>{nombres.get(b.cut) ?? "s/d"} · UV {b.uv.slice(-4)}</span>
-            <span style={{ fontSize: 10.5, color: C.text3 }}>{fmt(b.personas)} personas · farmacia a {fmt(b.medianaM)} m</span>
+            <span style={{ fontSize: 10.5, color: C.text3 }}>{fmt(b.personas)} personas · farmacia a {fmt(b.medianaM)}{"\u00a0"}m</span>
           </span>
           <span style={{ textAlign: "right" }}>
             <span className="num" style={{ display: "block", fontSize: 13, fontWeight: 700, color: C.text }}>{fmt(b.lejos)}</span>
@@ -169,11 +169,11 @@ export function TablaComunas({ filas, chile, activas }: {
   const td: React.CSSProperties = { fontSize: 12.5, color: C.text, textAlign: "right", padding: "9px 10px", borderTop: `1px solid ${C.border}`, whiteSpace: "nowrap" };
   const de = (f: FilaComuna, k: ClaveIndicador) => f.indicadores.find((i) => i.clave === k)!;
   return (
-    <div style={{ overflow: "auto", maxHeight: 420, marginTop: 12 }}>
+    <div className="tabla-fija" style={{ overflow: "auto", maxHeight: 420, marginTop: 12 }}>
       <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 900 }}>
         <thead>
           <tr>
-            <th style={{ ...th, textAlign: "left", paddingLeft: 0 }}>Comuna</th>
+            <th className="col-fija" style={{ ...th, textAlign: "left", paddingLeft: 0 }}>Comuna</th>
             <th style={th}>Población</th>
             <th style={th}>Farmacias por 10 mil hab.</th>
             {claves.map((k) => {
@@ -191,7 +191,7 @@ export function TablaComunas({ filas, chile, activas }: {
         <tbody>
           {filas.map((f) => (
             <tr key={f.cut} style={{ opacity: activas.has(f.cut) ? 1 : 0.5 }}>
-              <td style={{ ...td, textAlign: "left", paddingLeft: 0, fontWeight: 700 }}>{f.nombre}</td>
+              <td className="col-fija" style={{ ...td, textAlign: "left", paddingLeft: 0, fontWeight: 700 }}>{f.nombre}</td>
               <td className="num" style={td}>{fmt(f.poblacion)}</td>
               <td className="num" style={{ ...td, fontWeight: 700 }}>{f.por10mil != null ? fmt(f.por10mil, 1) : "s/d"}</td>
               {claves.map((k) => {
@@ -202,7 +202,7 @@ export function TablaComunas({ filas, chile, activas }: {
             </tr>
           ))}
           <tr>
-            <td style={{ ...td, textAlign: "left", paddingLeft: 0, color: C.text3 }}>Chile</td>
+            <td className="col-fija" style={{ ...td, textAlign: "left", paddingLeft: 0, color: C.text3 }}>Chile</td>
             <td className="num" style={{ ...td, color: C.text3 }}>{fmt(chile.poblacion)}</td>
             <td className="num" style={{ ...td, color: C.text3 }}>{fmt(chile.por10mil, 1)}</td>
             {claves.map((k) => <td key={k} className="num" style={{ ...td, color: C.text3 }}>{TEXTO_INDICADOR[k].unidad(de(filas[0], k).chile)}</td>)}

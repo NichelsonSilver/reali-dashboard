@@ -1,0 +1,97 @@
+/* Vista en celular (< 768 px). El corte es el mismo de hooks/useEsMovil.ts.
+   Los componentes llevan estilos inline, por eso los !important. Solo `screen`:
+   el dosier impreso en A4 mantiene su diseño de escritorio. */
+
+.app-alto { height: 100vh; height: 100dvh; }
+
+.menu-movil {
+  display: flex; flex-shrink: 0; background: var(--midnight);
+  padding: 4px 2px calc(4px + env(safe-area-inset-bottom));
+}
+.menu-movil button {
+  flex: 1 1 0; min-width: 0; min-height: 48px; border: none; background: transparent;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: #A3ABBA; font-size: 10px; font-weight: 500; cursor: pointer; padding: 0;
+}
+.menu-movil button[aria-current="page"] { color: var(--accent); font-weight: 700; }
+.menu-movil svg { width: 19px; height: 19px; }
+
+@media screen and (max-width: 767px) {
+  /* Con menos de 16 px, iOS hace zoom solo al tocar un campo */
+  input[type="text"], input:not([type]), select { font-size: 16px !important; }
+  input[type="checkbox"], input[type="radio"] { width: 17px; height: 17px; }
+
+  .pagina { padding: 14px 14px 28px !important; }
+  .m-1col { grid-template-columns: minmax(0, 1fr) !important; }
+  .m-2col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+
+  .m-completo { white-space: normal !important; }
+
+  /* Barras de herramientas: bajan de línea en vez de aplastarse */
+  .barra { flex-wrap: wrap; padding: 10px 14px !important; }
+  .barra .barra-separador { display: none; }
+  .barra .barra-nota { flex-basis: 100%; margin-left: 0 !important; order: 1; line-height: 1.4; }
+
+  /* Tablas anchas: la primera columna queda fija al deslizar */
+  .tabla-fija .col-fija { position: sticky !important; left: 0; z-index: 2; background: var(--card) !important; }
+  .tabla-fija thead .col-fija { z-index: 3; }
+
+  /* Mapa farmacéutico: buscador arriba, fondo y capas debajo */
+  .mapa-buscador { left: 10px !important; right: 10px !important; width: auto !important; }
+  .mapa-buscador input { min-width: 0; }
+  .mapa-buscador-error { top: 58px !important; right: 10px !important; z-index: 450 !important; }
+  .mapa-fondo { top: 60px !important; left: 10px !important; }
+  .mapa-fondo button { padding: 6px 10px !important; }
+  .mapa-capas { top: 106px !important; left: 10px !important; max-height: calc(100% - 180px) !important; }
+  .mapa-capas label { padding-top: 5px !important; padding-bottom: 5px !important; }
+  .mapa-conteo { left: 10px !important; bottom: 12px !important; max-width: calc(100% - 130px) !important; }
+
+  /* Vulnerabilidad por cuartil: el nombre sobre la barra */
+  .cuartil { grid-template-columns: minmax(0, 1fr) 62px 62px !important; row-gap: 6px !important; }
+  .cuartil > :first-child { grid-column: 1 / -1; }
+
+  /* Listado de aperturas y cierres: cada fila pasa a ser una ficha */
+  .listado-movs, .listado-movs tbody { display: block; }
+  .listado-movs thead { display: none; }
+  .listado-movs tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px;
+    padding: 12px 8px; border-top: 1px solid var(--border);
+  }
+  .listado-movs td { display: block; padding: 0 !important; border: none !important; }
+  .listado-movs td:nth-child(1) { order: 1; }
+  .listado-movs td:nth-child(5) { order: 2; text-align: right; }
+  .listado-movs td:nth-child(2) { order: 3; grid-column: 1 / -1; }
+  .listado-movs td:nth-child(3) { order: 4; grid-column: 1 / -1; font-size: 13px; }
+  .listado-movs td:nth-child(4) { order: 5; }
+  .listado-movs td:nth-child(6) { order: 6; }
+
+  /* Evaluar Sitio */
+  .sitio-busqueda { flex-wrap: wrap; }
+  .sitio-busqueda input { flex: 1 0 100% !important; }
+  .sitio-busqueda select, .sitio-busqueda button { flex: 1 1 auto; min-height: 44px; }
+  #dosier { margin: 14px 10px 28px !important; padding: 18px 14px !important; }
+  #dosier table { display: block; overflow-x: auto; }
+  #dosier td, #dosier th { padding-left: 6px !important; padding-right: 6px !important; }
+  #dosier td:first-child { min-width: 104px; }
+  #dosier td:not(:first-child):not(:last-child) { white-space: nowrap; } /* "$164,7 M" en una línea */
+  /* Score: el detalle, que es texto largo, baja a su propia línea */
+  #dosier .tabla-score tbody { display: block; }
+  #dosier .tabla-score thead { display: none; }
+  #dosier .tabla-score tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+  }
+  #dosier .tabla-score td { border: none !important; padding-top: 3px !important; padding-bottom: 3px !important; }
+  #dosier .tabla-score td:first-child { font-weight: 600; }
+  #dosier .tabla-score td:last-child { grid-column: 1 / -1; }
+  .ayuda-burbuja {
+    position: fixed !important; top: auto !important; left: 14px !important; right: 14px;
+    bottom: calc(72px + env(safe-area-inset-bottom)); width: auto !important; z-index: 1500 !important;
+    font-size: 13px !important;
+  }
+}
+
+/* Teléfonos angostos: tres cifras en fila se tocan */
+@media screen and (max-width: 359px) {
+  .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}

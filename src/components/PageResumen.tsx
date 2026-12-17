@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { Farmacia, CadenaFarmaceutica, DemografiaCenso, MovimientoFarmacia } from "../types";
 import { useMovimientos } from "../hooks/useMovimientos";
 import { useGseAim } from "../hooks/useGseAim";
@@ -22,6 +22,7 @@ import {
   BarraNSE, C, Cifra, Encabezado, FilaIndicador, GraficoEdad, GraficoParticipacion, IconoFarmacia, IconoMapa,
   IconoPersonas, LeyendaNSE, MultiSelectCadenas, bajada, etiquetaKPI, fmt, nota, pct0, selector, tarjeta, tituloTarjeta,
 } from "./PiezasResumen";
+import { useEsMovil } from "../hooks/useEsMovil";
 
 const PESOS: PesosDemografia = pesosRaw;
 const CORTES_SCORE = CLASES_SCORE.slice(1).map((c) => c.desde);
@@ -89,7 +90,7 @@ function FilaZonaTop({ z, conRed, onVer }: { z: ZonaTop; conRed: boolean; onVer:
       style={{ display: "grid", gridTemplateColumns: "34px minmax(0,1fr) auto", gap: 10, alignItems: "center", width: "100%", textAlign: "left", border: "none", borderTop: `1px solid ${C.border}`, background: C.bgCard, padding: "9px 0", cursor: "pointer" }}>
       <span className="num" style={{ background: PALETA_SCORE[clase], color: clase === 3 ? "#fff" : C.text, fontWeight: 700, fontSize: 13, borderRadius: 6, padding: "5px 0", textAlign: "center" }}>{z.score}</span>
       <span style={{ minWidth: 0 }}>
-        <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        <span className="m-completo" style={{ display: "block", fontSize: 12, fontWeight: 600, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {z.referencia ? `Cerca de ${z.referencia}` : "Sin farmacias a 400 m"}
         </span>
         <span style={{ fontSize: 10.5, color: C.text3 }}>{z.comuna}</span>
@@ -124,6 +125,10 @@ export default function PageResumen({ farmacias, competencia, demografia }: Prop
   const [cadenaEval, setCadenaEval] = useState<CadenaFarmaceutica>(CADENA_CLIENTE);
   const [modo, setModo] = useState<ModoCalor | null>("score");
   const [foco, setFoco] = useState<Foco | null>(null);
+  // En celular el mapa queda más abajo: "ver en el mapa" tiene que llevar hasta él.
+  const movil = useEsMovil();
+  const mapaRef = useRef<HTMLElement>(null);
+  useEffect(() => { if (foco && movil) mapaRef.current?.scrollIntoView({ behavior: "smooth" }); }, [foco, movil]);
   const [modal, setModal] = useState<FiltroMovimiento | null>(null);
   const [corteElegido, setCorteElegido] = useState<string | null>(null);
 
@@ -229,7 +234,7 @@ export default function PageResumen({ farmacias, competencia, demografia }: Prop
   const espera = faltaComuna ? "Elige comuna" : calor.error ? "s/d" : "…";
 
   return (
-    <div style={{ flex: 1, padding: "18px 24px 32px", overflowY: "auto" }}>
+    <div className="pagina" style={{ flex: 1, padding: "18px 24px 32px", overflowY: "auto" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, gap: 12, flexWrap: "wrap" }}>
         <p style={{ fontSize: 13, color: C.text2, margin: 0 }}>
           {cutFiltro != null ? comunas.find((c) => c.cut === cutFiltro)?.nombre
@@ -249,10 +254,10 @@ export default function PageResumen({ farmacias, competencia, demografia }: Prop
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.15fr)] gap-6 items-start">
 
         {/* Columna 1: demografía, ordenada por lo que acompaña a las farmacias */}
-        <section style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
+        <section className="order-3 md:order-none" style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
           <Encabezado icono={<IconoPersonas />} titulo="Demografía" color={C.accent} />
 
-          <div style={{ ...tarjeta, display: "grid", gridTemplateColumns: "repeat(3, auto)", justifyContent: "space-between", gap: 10 }}>
+          <div className="cifras" style={{ ...tarjeta, display: "grid", gridTemplateColumns: "repeat(3, auto)", justifyContent: "space-between", gap: 10 }}>
             <Cifra etiqueta="Habitantes" valor={fmt(pob)} tam={15.5} />
             <Cifra etiqueta="Hogares" valor={fmt(hogares)} tam={15.5} />
             <Cifra etiqueta="Hab. por farmacia" valor={habPorFarmacia != null ? fmt(habPorFarmacia) : "s/d"} tam={15.5} />
@@ -306,7 +311,7 @@ export default function PageResumen({ farmacias, competencia, demografia }: Prop
             <MultiSelectCadenas opciones={marcasPresentes} selected={cadenasFiltro} onChange={setCadenasFiltro} />
           </Encabezado>
 
-          <div style={{ ...tarjeta, display: "grid", gridTemplateColumns: "repeat(3, auto)", justifyContent: "space-between", gap: 14 }}>
+          <div className="cifras" style={{ ...tarjeta, display: "grid", gridTemplateColumns: "repeat(3, auto)", justifyContent: "space-between", gap: 14 }}>
             <Cifra etiqueta="Locales" valor={fmt(fMarca.length)} detalle={temporales > 0 ? `${temporales} cerrados temp.` : undefined} tam={17} />
             <Cifra etiqueta="Demanda de la zona" valor={gasto != null ? fmtMM(gasto) : espera} detalle="estimada al mes" tam={17} />
             <Cifra etiqueta="Venta de un local típico" valor={ventaLocal != null ? fmtMM(ventaLocal) : espera} detalle="mediana al mes" tam={17} />
@@ -322,7 +327,7 @@ export default function PageResumen({ farmacias, competencia, demografia }: Prop
               </select>
             </div>
             {lectura ? (<>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", justifyContent: "space-between", gap: 14, marginTop: 14 }}>
+              <div className="cifras" style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", justifyContent: "space-between", gap: 14, marginTop: 14 }}>
                 <Cifra etiqueta={`Score ${CLASES_SCORE[2].desde} o más`} valor={fmt(lectura.porClase[2] + lectura.porClase[3])} detalle={`de ${fmt(lectura.celdas)} celdas`} />
                 <Cifra etiqueta="Venta esperada" valor={fmtMM(lectura.ventaMediana)} detalle="al mes, celda mediana" />
                 <Cifra etiqueta="Canibalización" valor={conRed ? pct0(lectura.canibalizacionMediana * 100) : "No aplica"} detalle={conRed ? `sale de otras ${cadenaEval}` : "sin red propia"} />
@@ -427,9 +432,9 @@ export default function PageResumen({ farmacias, competencia, demografia }: Prop
         </section>
 
         {/* Columna 3: mapa, fijo mientras se recorren las otras dos */}
-        <section className="lg:col-span-2 xl:col-span-1 xl:sticky xl:top-0" style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
+        <section ref={mapaRef} className="order-2 md:order-none lg:col-span-2 xl:col-span-1 xl:sticky xl:top-0" style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
           <Encabezado icono={<IconoMapa />} titulo="Mapa" color={C.text} />
-          <div style={{ ...tarjeta, padding: 0, height: "calc(100vh - 190px)", minHeight: 440, overflow: "hidden" }}>
+          <div style={{ ...tarjeta, padding: 0, height: movil ? "62vh" : "calc(100vh - 190px)", minHeight: movil ? 380 : 440, overflow: "hidden" }}>
             <MapaResumen puntos={enMapa} encuadre={encuadre} sinPunto={fMarca.length - enMapa.length} modo={modo} onModo={setModo}
               cadena={cadenaEval} calor={calor} clave={String(cutFiltro ?? "todas")} foco={foco} />
           </div>

@@ -31,6 +31,7 @@ import { useCalorHex, type ModoCalor } from "../hooks/useCalorHex";
 import CapaCalor, { PALETA_DEMANDA, PALETA_PASO, PALETA_SCORE, escapeHtml, fmtMM, pct } from "./CapaCalor";
 import { CLASES_SCORE } from "../utils/scoring";
 import { CADENA_CLIENTE, CADENAS_EVALUABLES, tieneRed } from "../constants";
+import { esMovil } from "../hooks/useEsMovil";
 
 function mailtoReporte(f: Farmacia): string {
   const asunto = `Pin mal ubicado — ${f.nombre}`;
@@ -422,7 +423,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
   const [farmaciasOn, setFarmaciasOn] = useState(true);
   const [rubrosOn, setRubrosOn] = useState<ReadonlySet<Rubro>>(new Set());
   const [masRubros, setMasRubros] = useState(false);
-  const [capasAbierto, setCapasAbierto] = useState(true);
+  const [capasAbierto, setCapasAbierto] = useState(() => !esMovil());
   // Comunas, manzanas y las dos capas de calor pintan el fondo: una a la vez.
   const [territorio, setTerritorio] = useState<"ninguno" | "comunas" | "manzanas" | ModoCalor>("ninguno");
   const [logosOn, setLogosOn] = useState(true);
@@ -638,7 +639,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
       </MapContainer>
 
       {/* Buscador de dirección */}
-      <div style={{
+      <div className="mapa-buscador" style={{
         position: "absolute", top: 10, right: 12, zIndex: 400,
         background: CTRL_BG, border: `1px solid ${C.border}`,
         borderRadius: 8, padding: "4px 6px 4px 10px", display: "flex", alignItems: "center", gap: 6,
@@ -673,7 +674,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
         </button>
       </div>
       {errorBusqueda && (
-        <div style={{
+        <div className="mapa-buscador-error" style={{
           position: "absolute", top: 46, right: 12, zIndex: 400,
           background: "#FBEDED", border: "1px solid rgba(193,59,59,0.35)", color: "#A32F2F",
           borderRadius: 6, padding: "3px 10px", fontSize: 10.5,
@@ -683,7 +684,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
       )}
 
       {/* Tile picker */}
-      <div style={{
+      <div className="mapa-fondo" style={{
         position: "absolute", top: 10, left: 12, zIndex: 400,
         background: CTRL_BG, border: `1px solid ${C.border}`,
         borderRadius: 8, padding: "5px 7px", display: "flex", alignItems: "center", gap: 4,
@@ -711,7 +712,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
       </div>
 
       {/* Panel de capas */}
-      <div style={{
+      <div className="mapa-capas" style={{
         position: "absolute", top: 54, left: 12, zIndex: 400,
         background: CTRL_BG, border: `1px solid ${C.border}`,
         borderRadius: 8, padding: "8px 10px", minWidth: 200,
@@ -904,7 +905,7 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
       </div>
 
       {/* Count badge */}
-      <div style={{
+      <div className="mapa-conteo" style={{
         position: "absolute", bottom: 14, left: 14, zIndex: 400,
         background: CTRL_BG, border: `1px solid ${C.border}`,
         borderRadius: 6, padding: "5px 12px", fontSize: 11, color: C.text2,

@@ -8,6 +8,7 @@ import { CLASES_SCORE } from "../utils/scoring";
 import { FORMA_CADENA, esPunto, logoMarca } from "../utils/marcasMapa";
 import CapaMarcas, { type Aspecto } from "./CapaMarcas";
 import CapaCalor, { PALETA_DEMANDA, PALETA_PASO, PALETA_SCORE, pct } from "./CapaCalor";
+import { useEsMovil } from "../hooks/useEsMovil";
 
 // El mapa del resumen se lee de un vistazo: logos chicos desde el encuadre de
 // comunas (zoom 11+). Con una capa de potencial encendida los locales pasan a
@@ -92,6 +93,8 @@ function Leyenda({ modo, cadena, calor }: Pick<Props, "cadena" | "calor"> & { mo
 
 export default function MapaResumen({ puntos, encuadre, sinPunto, modo, onModo, cadena, calor, clave, foco }: Props) {
   const [satelite, setSatelite] = useState(false);
+  // En celular un dedo recorre la página y dos mueven el mapa: si no, el mapa atrapa el scroll.
+  const movil = useEsMovil();
   const tile = satelite ? "satelite" : "claro";
   const estado = calor.faltaComuna && modo !== "demanda" ? "elige una comuna"
     : calor.error ? "error"
@@ -100,7 +103,7 @@ export default function MapaResumen({ puntos, encuadre, sinPunto, modo, onModo, 
 
   return (
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
-      <MapContainer center={[-33.4489, -70.6693]} zoom={11} style={{ width: "100%", height: "100%" }} zoomControl={false} zoomSnap={0.25} attributionControl={false} preferCanvas>
+      <MapContainer center={[-33.4489, -70.6693]} zoom={11} style={{ width: "100%", height: "100%" }} zoomControl={false} zoomSnap={0.25} dragging={!movil} attributionControl={false} preferCanvas>
         <TileLayer key={tile} url={TILES[tile].url} maxZoom={19} maxNativeZoom={TILES[tile].maxNativeZoom} />
         <Encuadre farmacias={encuadre} />
         {modo && calor.geojson && (
@@ -140,7 +143,7 @@ export default function MapaResumen({ puntos, encuadre, sinPunto, modo, onModo, 
       <div style={{ position: "absolute", zIndex: 400, left: 10, right: 10, bottom: 10, display: "flex", flexWrap: "wrap-reverse", justifyContent: "space-between", alignItems: "flex-start", gap: 6, pointerEvents: "none" }}>
       {modo && calor.geojson && <Leyenda modo={modo} cadena={cadena} calor={calor} />}
       <div style={{ ...caja, position: "static", marginLeft: "auto", padding: "3px 8px", fontSize: 10, fontWeight: 600, color: C.text2 }}>
-        <span className="num">{conteo}</span> locales{sinPunto > 0 && ` · ${sinPunto} sin ubicación confiable`}
+        <span className="num">{conteo}</span> locales{sinPunto > 0 && ` · ${sinPunto} sin ubicación confiable`}{movil && " · mueve el mapa con dos dedos"}
       </div>
       </div>
     </div>

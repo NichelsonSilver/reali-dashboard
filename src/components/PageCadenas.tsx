@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { COLORES_CADENA, MESES_CORTO } from "../constants";
 import { CadenaFarmaceutica } from "../types";
 import { useMovimientos } from "../hooks/useMovimientos";
+import { useEsMovil } from "../hooks/useEsMovil";
 
 const ZONAS = ["Norte", "V Región", "RM", "Sur"] as const;
 type Zona = typeof ZONAS[number];
@@ -59,6 +60,7 @@ interface ItemZona { n: string; c: string; f: string; }
 
 export default function PageCadenas() {
   const movimientos = useMovimientos();
+  const movil = useEsMovil();
 
   const anios = useMemo(
     () => [...new Set(movimientos.map((m) => Number(m.mes_deteccion.slice(0, 4))))].sort(),
@@ -110,7 +112,7 @@ export default function PageCadenas() {
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", background: C.bg }}>
       {/* Toolbar */}
-      <div style={{ padding: "10px 18px", borderBottom: `1px solid ${C.border}`, display: "flex", alignItems: "center", gap: 8, flexShrink: 0, background: C.bgCard }}>
+      <div className="barra" style={{ padding: "10px 18px", borderBottom: `1px solid ${C.border}`, display: "flex", alignItems: "center", gap: 8, flexShrink: 0, background: C.bgCard }}>
         <span style={{ fontSize: 11, color: C.text3, marginRight: 2 }}>Año:</span>
         {anios.map((a) => (
           <button
@@ -122,8 +124,8 @@ export default function PageCadenas() {
             {a}
           </button>
         ))}
-        <div style={{ flex: 1 }} />
-        {totales.map(({ cadena, total }) => (
+        <div className="barra-separador" style={{ flex: 1 }} />
+        {!movil && totales.map(({ cadena, total }) => (
           <div key={cadena} style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 14px", background: C.bg, border: `1px solid ${C.border}`, borderRadius: 6 }}>
             <span style={{ width: 8, height: 8, borderRadius: "50%", background: COLORES_CADENA[cadena as CadenaFarmaceutica], display: "inline-block" }} />
             <span style={{ fontSize: 11, color: C.text2 }}>{cadena}</span>
@@ -132,7 +134,32 @@ export default function PageCadenas() {
         ))}
       </div>
 
-      <div style={{ flex: 1, overflow: "auto", padding: 20 }}>
+      {movil ? (
+        /* Cuatro cadenas lado a lado no caben: una lista por cadena */
+        <div className="pagina" style={{ flex: 1, overflowY: "auto", display: "grid", gap: 14, alignContent: "start" }}>
+          {totales.map(({ cadena, total }) => (
+            <section key={cadena} style={{ background: C.bgCard, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 14px" }}>
+              <h3 style={{ display: "flex", alignItems: "center", gap: 7, margin: 0, fontSize: 14, fontWeight: 700, color: C.text }}>
+                <span style={{ width: 9, height: 9, borderRadius: "50%", background: COLORES_CADENA[cadena as CadenaFarmaceutica] }} />
+                {cadena}
+                <span className="num" style={{ marginLeft: "auto" }}>{total}</span>
+              </h3>
+              {total === 0 && <div style={{ fontSize: 12, color: C.text3, marginTop: 6 }}>Sin aperturas detectadas en {anio}.</div>}
+              {zonasConDatos.flatMap((zona) => (porZona[zona][cadena] ?? []).map((item, i) => (
+                <div key={`${zona}-${i}`} style={{ display: "flex", justifyContent: "space-between", gap: 12, borderTop: `1px solid ${C.border}`, marginTop: 9, paddingTop: 9 }}>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: C.text, lineHeight: 1.3 }}>{item.n}</div>
+                    <div style={{ fontSize: 11.5, color: C.text3, marginTop: 2 }}>{item.c} · {zona}</div>
+                  </div>
+                  <div className="num" style={{ fontSize: 11.5, whiteSpace: "nowrap", color: item.f === ULTIMO_CORTE ? C.accentText : C.text2, fontWeight: item.f === ULTIMO_CORTE ? 700 : 500 }}>
+                    {item.f}{item.f === ULTIMO_CORTE && <div style={{ fontSize: 10, textAlign: "right" }}>NUEVO</div>}
+                  </div>
+                </div>
+              )))}
+            </section>
+          ))}
+        </div>
+      ) : <div style={{ flex: 1, overflow: "auto", padding: 20 }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, background: C.bgCard, borderRadius: 10, overflow: "hidden", boxShadow: "0 1px 4px rgba(0,0,0,0.06)", border: `1px solid ${C.border}` }}>
           <thead>
             <tr>
@@ -238,7 +265,7 @@ export default function PageCadenas() {
             </tr>
           </tbody>
         </table>
-      </div>
+      </div>}
     </div>
   );
 }

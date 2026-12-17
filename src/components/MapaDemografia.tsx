@@ -12,6 +12,7 @@ import { GRUPOS_NSE } from "../utils/territorio";
 import { claseDe } from "../utils/calorHex";
 import type { Barrio, ManzanaMedida } from "../utils/acceso";
 import { C, fmt } from "./PiezasResumen";
+import { useEsMovil } from "../hooks/useEsMovil";
 
 export type CapaDemo = "distancia" | "nse" | "densidad";
 
@@ -59,7 +60,7 @@ function IrABarrio({ barrio }: { barrio: Barrio | null }) {
   return null;
 }
 
-function Leyenda({ capa }: { capa: CapaDemo }) {
+function Leyenda({ capa, movil }: { capa: CapaDemo; movil: boolean }) {
   const { paleta, marcas, texto } = {
     distancia: { paleta: PALETA_DISTANCIA, marcas: ["0", ...CORTES_DISTANCIA.map(String), "+"], texto: "Metros en línea recta desde cada manzana" },
     nse: { paleta: GRUPOS_NSE.map((g) => COLOR_NSE[g]), marcas: GRUPOS_NSE as string[], texto: "Grupo mayoritario de la unidad vecinal, estimado" },
@@ -74,6 +75,7 @@ function Leyenda({ capa }: { capa: CapaDemo }) {
       <div className="num" style={{ display: "flex", justifyContent: capa === "nse" ? "space-around" : "space-between", fontSize: 9, color: C.text3, marginTop: 2 }}>
         {marcas.map((m) => <span key={m}>{m}</span>)}
       </div>
+      {movil && <div style={{ fontSize: 10, color: C.text3, marginTop: 5 }}>Mueve el mapa con dos dedos</div>}
     </div>
   );
 }
@@ -82,6 +84,7 @@ interface Props { manzanas: Manzanas; medidas: ManzanaMedida[]; farmacias: Farma
 
 export default function MapaDemografia({ manzanas, medidas, farmacias, barrio, clave }: Props) {
   const [capa, setCapa] = useState<CapaDemo>("distancia");
+  const movil = useEsMovil(); // un dedo recorre la página, dos mueven el mapa
   const [verFarmacias, setVerFarmacias] = useState(true);
   const porId = useMemo(() => new Map(medidas.map((m) => [m.id, m])), [medidas]);
   const geo = useMemo(() => ({
@@ -90,7 +93,7 @@ export default function MapaDemografia({ manzanas, medidas, farmacias, barrio, c
 
   return (
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
-      <MapContainer center={[-33.4489, -70.6693]} zoom={12} zoomSnap={0.25} zoomControl={false} attributionControl={false} preferCanvas style={{ width: "100%", height: "100%" }}>
+      <MapContainer center={[-33.4489, -70.6693]} zoom={12} zoomSnap={0.25} dragging={!movil} zoomControl={false} attributionControl={false} preferCanvas style={{ width: "100%", height: "100%" }}>
         <TileLayer url={TILES.claro.url} maxZoom={19} maxNativeZoom={TILES.claro.maxNativeZoom} />
         <Encuadre medidas={medidas} />
         <GeoJSON key={`${clave}-${capa}-${barrio?.uv ?? ""}-${geo.features.length}`} data={geo}
@@ -118,7 +121,7 @@ export default function MapaDemografia({ manzanas, medidas, farmacias, barrio, c
           <input type="checkbox" checked={verFarmacias} onChange={(e) => setVerFarmacias(e.target.checked)} /> Farmacias
         </label>
       </div>
-      <Leyenda capa={capa} />
+      <Leyenda capa={capa} movil={movil} />
     </div>
   );
 }

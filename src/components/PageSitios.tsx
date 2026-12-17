@@ -126,14 +126,15 @@ function Ayuda({ children, ancho = 300 }: { children: React.ReactNode; ancho?: n
   return (
     <span
       className="no-print"
-      onMouseEnter={() => setAbierta(true)}
-      onMouseLeave={() => setAbierta(false)}
+      // Solo con mouse: en táctil el toque dispara "enter" y después click, y se cerraba sola
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") setAbierta(true); }}
+      onPointerLeave={(e) => { if (e.pointerType === "mouse") setAbierta(false); }}
       onClick={() => setAbierta((a) => !a)}
       style={{ position: "relative", display: "inline-flex", verticalAlign: "middle", marginLeft: 5 }}
     >
       <span aria-label="Qué significa" style={{ width: 15, height: 15, borderRadius: "50%", border: "1px solid #8A92A3", color: "#5D6880", fontSize: 10, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "help", background: "#fff", textTransform: "none", letterSpacing: 0 }}>?</span>
       {abierta && (
-        <span style={{ position: "absolute", top: 20, left: -10, zIndex: 50, width: ancho, background: "#0B1A2E", color: "#F4F1EA", fontSize: 11.5, fontWeight: 400, lineHeight: 1.5, padding: "10px 12px", borderRadius: 8, boxShadow: "0 6px 20px rgba(0,0,0,0.25)", textTransform: "none", letterSpacing: 0, textAlign: "left" }}>
+        <span className="ayuda-burbuja" style={{ position: "absolute", top: 20, left: -10, zIndex: 50, width: ancho, background: "#0B1A2E", color: "#F4F1EA", fontSize: 11.5, fontWeight: 400, lineHeight: 1.5, padding: "10px 12px", borderRadius: 8, boxShadow: "0 6px 20px rgba(0,0,0,0.25)", textTransform: "none", letterSpacing: 0, textAlign: "left" }}>
           {children}
         </span>
       )}
@@ -277,7 +278,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
 
       {/* Barra de búsqueda */}
       <div className="no-print" style={{ maxWidth: 820, margin: "18px auto 0", padding: "0 16px" }}>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="sitio-busqueda" style={{ display: "flex", gap: 8 }}>
           <input
             value={direccion}
             onChange={(e) => setDireccion(e.target.value)}
@@ -379,7 +380,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
           </div>
 
           {/* Resumen ejecutivo: cada tarjeta dice qué mide, para quien no conoce el modelo */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, marginTop: 16 }}>
+          <div className="m-2col" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, marginTop: 16 }}>
             {[
               {
                 k: "Venta mensual estimada",
@@ -428,7 +429,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
 
           {/* Mapa de entorno + satelital */}
           <Seccion titulo="Entorno competitivo">
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div className="m-1col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <div style={{ height: 300, borderRadius: 8, overflow: "hidden", border: "1px solid #E3DFD3" }}>
                 <MapContainer
                   center={[ev.vector.centro.lat, ev.vector.centro.lon]}
@@ -635,7 +636,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
           {/* Desglose del score */}
           <Seccion titulo="Desglose del score">
             {ev.score ? (
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <table className="tabla-score" style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr>
                   <th style={cabecera}>Componente</th>

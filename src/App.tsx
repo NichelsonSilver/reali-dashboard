@@ -3,6 +3,7 @@ import { useFarmacias } from "./hooks/useFarmacias";
 import { useDemografia } from "./hooks/useDemografia";
 import { DemografiaCenso, Farmacia } from "./types";
 import { conCoordConfiable } from "./utils/coordenadas";
+import { useEsMovil } from "./hooks/useEsMovil";
 import PanelIzquierdo from "./components/PanelIzquierdo";
 import UploadModal from "./components/UploadModal";
 // Cada página en su propio chunk: solo se descarga la que se abre. Resumen es la
@@ -102,18 +103,32 @@ function IDashboard() {
 
 // ── Nav Sidebar ──────────────────────────────────────────────────────────────
 
+const PAGINAS: { id: Page; label: string; corto: string; icon: React.ReactNode }[] = [
+  { id: "resumen",     label: "Resumen",              corto: "Resumen",    icon: <IDashboard /> },
+  { id: "mapa",        label: "Mapa Farmacéutico",    corto: "Mapa",       icon: <IMap /> },
+  { id: "movimientos", label: "Aperturas / Cierres",  corto: "Aperturas",  icon: <IBar /> },
+  { id: "cadenas",     label: "Cadenas Principales",  corto: "Cadenas",    icon: <IGrid /> },
+  { id: "demografia",  label: "Análisis Demográfico", corto: "Demografía", icon: <IUsers /> },
+  { id: "sitios",      label: "Evaluar Sitio",        corto: "Evaluar",    icon: <ITarget /> },
+];
+
+/** En celular el menú va abajo, al alcance del pulgar, y no le quita ancho a la página. */
+function MenuMovil({ page, setPage }: { page: Page; setPage: (p: Page) => void }) {
+  return (
+    <nav className="menu-movil" aria-label="Páginas">
+      {PAGINAS.map((p) => (
+        <button key={p.id} onClick={() => setPage(p.id)} aria-label={p.label} aria-current={page === p.id ? "page" : undefined}>
+          {p.icon}
+          {p.corto}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 function NavSidebar({ page, setPage }: { page: Page; setPage: (p: Page) => void }) {
   const [open, setOpen] = useState(true);
   const W = open ? 204 : 48;
-
-  const items: { id: Page; label: string; icon: React.ReactNode }[] = [
-    { id: "resumen",     label: "Resumen",              icon: <IDashboard /> },
-    { id: "mapa",        label: "Mapa Farmacéutico",    icon: <IMap /> },
-    { id: "movimientos", label: "Aperturas / Cierres",  icon: <IBar /> },
-    { id: "cadenas",     label: "Cadenas Principales",  icon: <IGrid /> },
-    { id: "demografia",  label: "Análisis Demográfico", icon: <IUsers /> },
-    { id: "sitios",      label: "Evaluar Sitio",        icon: <ITarget /> },
-  ];
 
   return (
     <nav style={{
@@ -137,7 +152,7 @@ function NavSidebar({ page, setPage }: { page: Page; setPage: (p: Page) => void 
       {open && <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", color: "#4A5670", padding: "0 10px", marginBottom: 5 }}>Plataforma</div>}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
-        {items.map((item) => (
+        {PAGINAS.map((item) => (
           <div
             key={item.id}
             title={!open ? item.label : undefined}
@@ -186,7 +201,7 @@ function NavSidebar({ page, setPage }: { page: Page; setPage: (p: Page) => void 
 
 // ── Header ───────────────────────────────────────────────────────────────────
 
-function Header({ page, count, total, onUpload }: { page: Page; count: number; total: number; onUpload: () => void }) {
+function Header({ page, count, total, onUpload, movil }: { page: Page; count: number; total: number; onUpload: () => void; movil: boolean }) {
   const titles: Record<Page, string> = {
     resumen: "Resumen",
     mapa: "Mapa Farmacéutico",
@@ -196,7 +211,7 @@ function Header({ page, count, total, onUpload }: { page: Page; count: number; t
     sitios: "Evaluar Sitio — Dosier Territorial",
   };
   return (
-    <header style={{ height: 52, borderBottom: `1px solid ${C.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 20px", background: C.bgCard, flexShrink: 0 }}>
+    <header style={{ height: 52, borderBottom: `1px solid ${C.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", padding: movil ? "0 14px" : "0 20px", background: C.bgCard, flexShrink: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{titles[page]}</span>
         {page === "mapa" && (
@@ -212,9 +227,10 @@ function Header({ page, count, total, onUpload }: { page: Page; count: number; t
           <button
             onClick={onUpload}
             className="rl-raise"
+            aria-label="Subir archivo"
             style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "6px 13px", borderRadius: 6, fontSize: 11.5, fontWeight: 500, cursor: "pointer", background: C.bgCard, color: C.text2, border: `1px solid ${C.border}`, boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
           >
-            <IUp /> Subir archivo
+            <IUp /> {!movil && "Subir archivo"}
           </button>
         )}
       </div>
@@ -235,7 +251,8 @@ function PageMapa({
   loading: boolean; error: string | null;
   onCountChange: (n: number) => void;
 }) {
-  const [panelOpen, setPanelOpen] = useState(true);
+  const movil = useEsMovil();
+  const [panelOpen, setPanelOpen] = useState(!movil);
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_VACIOS);
   const [uploadedFiles, setUploadedFiles] = useState<{ name: string }[]>([]);
 
@@ -266,13 +283,16 @@ function PageMapa({
   const regiones = useMemo(() => [...new Set(farmacias.map((f) => f.region))].sort(), [farmacias]);
 
   const PANEL_W = 262;
+  const filtrosActivos = filtros.cadenas.length + (filtros.region ? 1 : 0) + (filtros.comuna ? 1 : 0);
 
   return (
     <div style={{ flex: 1, display: "flex", overflow: "hidden", position: "relative" }}>
       {/* Panel izquierdo */}
       <div
         className="panel-slide"
-        style={{ width: panelOpen ? PANEL_W : 0, minWidth: panelOpen ? PANEL_W : 0, borderRight: `1px solid ${C.border}`, flexShrink: 0 }}
+        style={movil
+          ? { position: "absolute", inset: 0, zIndex: 600, background: C.bg, display: panelOpen ? "flex" : "none", flexDirection: "column", paddingBottom: 68 }
+          : { width: panelOpen ? PANEL_W : 0, minWidth: panelOpen ? PANEL_W : 0, borderRight: `1px solid ${C.border}`, flexShrink: 0 }}
       >
         {panelOpen && !loading && !error && (
           <PanelIzquierdo
@@ -289,8 +309,19 @@ function PageMapa({
         )}
       </div>
 
-      {/* Toggle */}
-      <button
+      {/* Toggle: en celular, botones con texto; el panel tapa el mapa entero */}
+      {movil ? (
+        <button
+          onClick={() => setPanelOpen((o) => !o)}
+          style={{
+            position: "absolute", right: 12, bottom: 12, left: panelOpen ? 12 : undefined, zIndex: 601, minHeight: 44, padding: "0 18px",
+            borderRadius: 10, border: "none", background: C.nav, color: "#F4F1EA", fontSize: 14, fontWeight: 600,
+            boxShadow: "0 3px 12px rgba(11,26,46,0.3)", cursor: "pointer",
+          }}
+        >
+          {panelOpen ? `Ver ${filtradas.length.toLocaleString("es-CL")} locales en el mapa` : `Filtros${filtrosActivos ? ` (${filtrosActivos})` : ""}`}
+        </button>
+      ) : <button
         onClick={() => setPanelOpen((o) => !o)}
         style={{
           position: "absolute", left: panelOpen ? PANEL_W - 1 : 0, top: "50%", transform: "translateY(-50%)",
@@ -303,10 +334,10 @@ function PageMapa({
         }}
       >
         {panelOpen ? <IChevL /> : <IChevR />}
-      </button>
+      </button>}
 
-      {/* Mapa */}
-      <div style={{ flex: 1, position: "relative" }}>
+      {/* Mapa (isolation: los z-index de Leaflet no tapan el panel en celular) */}
+      <div style={{ flex: 1, position: "relative", isolation: "isolate" }}>
         {loading && (
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: C.bg }}>
             <div style={{ textAlign: "center" }}>
@@ -357,16 +388,18 @@ export default function App() {
   const [page, setPage] = useState<Page>("resumen");
   const [uploadModal, setUploadModal] = useState(false);
   const [count, setCount] = useState(0);
+  const movil = useEsMovil();
 
   return (
-    <div style={{ display: "flex", height: "100vh", overflow: "hidden", background: C.bg }}>
-      <NavSidebar page={page} setPage={setPage} />
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div className="app-alto" style={{ display: "flex", flexDirection: movil ? "column" : "row", overflow: "hidden", background: C.bg }}>
+      {!movil && <NavSidebar page={page} setPage={setPage} />}
+      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
         <Header
           page={page}
           count={loading ? 0 : count}
           total={farmacias.length}
           onUpload={() => setUploadModal(true)}
+          movil={movil}
         />
         <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
           {page === "mapa" && (
@@ -390,6 +423,7 @@ export default function App() {
           </Suspense>
         </div>
       </div>
+      {movil && <MenuMovil page={page} setPage={setPage} />}
     </div>
   );
 }
