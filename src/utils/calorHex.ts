@@ -267,7 +267,8 @@ export interface ScoreCelda {
  * Score de una farmacia nueva de `cadena` en el centro de cada celda. Corre
  * por tandas y cede el hilo entre una y otra, para que el mapa no se congele
  * con el país entero; `onProgreso` recibe cuántas van. Una celda sin venta
- * estimada queda sin score: no se pinta.
+ * estimada queda sin score: no se pinta. `soloCuts` calcula solo las celdas de
+ * esas comunas (la competencia sigue siendo toda).
  */
 export async function scorePorHex(
   farmacias: Farmacia[],
@@ -275,22 +276,24 @@ export async function scorePorHex(
   insumos: InsumosVentas,
   cadena: CadenaFarmaceutica,
   onProgreso?: (hechas: number, total: number) => void,
+  soloCuts?: Set<number>,
 ): Promise<Map<string, ScoreCelda>> {
   const { modelo, zonas, rural, eje } = insumos;
   const abrir = preparaAperturas(farmacias, zonas, rural, modelo, cadena);
   const referencia = referenciaVenta(modelo, cadena);
   const conRed = tieneRed(cadena);
   const out = new Map<string, ScoreCelda>();
+  const celdas = soloCuts ? zonas.filter((z) => soloCuts.has(z.cod_comuna)) : zonas;
   const TANDA = 200;
-  for (let i = 0; i < zonas.length; i += TANDA) {
-    for (const z of zonas.slice(i, i + TANDA)) {
+  for (let i = 0; i < celdas.length; i += TANDA) {
+    for (const z of celdas.slice(i, i + TANDA)) {
       const centro = { lat: z.lat, lon: z.lon };
       const apertura = abrir(centro);
       if (!(apertura.ventaEstimadaMes > 0)) continue;
       const rasgos = rasgosDesdeVector(calcularVectorSitio(centro, farmacias, capaNSE, null), cadena);
       out.set(z.h3, { score: calcularScore(rasgos, apertura, eje(centro), referencia, conRed), apertura });
     }
-    onProgreso?.(Math.min(i + TANDA, zonas.length), zonas.length);
+    onProgreso?.(Math.min(i + TANDA, celdas.length), celdas.length);
     await new Promise((r) => setTimeout(r, 0));
   }
   return out;

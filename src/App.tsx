@@ -107,7 +107,7 @@ function NavSidebar({ page, setPage }: { page: Page; setPage: (p: Page) => void 
   const W = open ? 204 : 48;
 
   const items: { id: Page; label: string; icon: React.ReactNode }[] = [
-    { id: "resumen",     label: "Resumen Integrado",    icon: <IDashboard /> },
+    { id: "resumen",     label: "Resumen",              icon: <IDashboard /> },
     { id: "mapa",        label: "Mapa Farmacéutico",    icon: <IMap /> },
     { id: "movimientos", label: "Aperturas / Cierres",  icon: <IBar /> },
     { id: "cadenas",     label: "Cadenas Principales",  icon: <IGrid /> },
@@ -188,7 +188,7 @@ function NavSidebar({ page, setPage }: { page: Page; setPage: (p: Page) => void 
 
 function Header({ page, count, total, onUpload }: { page: Page; count: number; total: number; onUpload: () => void }) {
   const titles: Record<Page, string> = {
-    resumen: "Resumen Integrado",
+    resumen: "Resumen",
     mapa: "Mapa Farmacéutico",
     movimientos: "Registro de Aperturas y Cierres",
     cadenas: "Cadenas Principales — Aperturas 2026",
@@ -225,10 +225,12 @@ function Header({ page, count, total, onUpload }: { page: Page; count: number; t
 // ── Page: Mapa ────────────────────────────────────────────────────────────────
 
 function PageMapa({
-  uploadModal, setUploadModal, farmacias, demografia, loading, error, onCountChange,
+  uploadModal, setUploadModal, farmacias, competencia, demografia, loading, error, onCountChange,
 }: {
   uploadModal: boolean; setUploadModal: (v: boolean) => void;
   farmacias: Farmacia[];
+  /** Las de punto confiable, sin filtros: el score por celda compite contra todas. */
+  competencia: Farmacia[];
   demografia: DemografiaCenso[];
   loading: boolean; error: string | null;
   onCountChange: (n: number) => void;
@@ -259,8 +261,6 @@ function PageMapa({
 
   // El panel cuenta todos los locales; el mapa dibuja solo los de punto confiable.
   const mapeables = useMemo(() => conCoordConfiable(filtradas), [filtradas]);
-  // El score por celda compite contra todas, no solo las del filtro.
-  const competencia = useMemo(() => conCoordConfiable(farmacias), [farmacias]);
 
   const comunas = useMemo(() => [...new Set(farmacias.map((f) => f.comuna))].sort(), [farmacias]);
   const regiones = useMemo(() => [...new Set(farmacias.map((f) => f.region))].sort(), [farmacias]);
@@ -351,6 +351,8 @@ function PageMapa({
 
 export default function App() {
   const { farmacias, loading, error } = useFarmacias();
+  // Compartida entre páginas: el score por celda se cachea por esta lista.
+  const competencia = useMemo(() => conCoordConfiable(farmacias), [farmacias]);
   const { datos: demografia } = useDemografia();
   const [page, setPage] = useState<Page>("resumen");
   const [uploadModal, setUploadModal] = useState(false);
@@ -372,6 +374,7 @@ export default function App() {
               uploadModal={uploadModal}
               setUploadModal={setUploadModal}
               farmacias={farmacias}
+              competencia={competencia}
               demografia={demografia}
               loading={loading}
               error={error}
@@ -382,7 +385,7 @@ export default function App() {
             {page === "movimientos" && <PageMovimientos />}
             {page === "cadenas" && <PageCadenas />}
             {page === "demografia" && <PageDemografia farmacias={farmacias} demografia={demografia} />}
-            {page === "resumen" && <PageResumen farmacias={farmacias} demografia={demografia} />}
+            {page === "resumen" && <PageResumen farmacias={farmacias} competencia={competencia} demografia={demografia} />}
             {page === "sitios" && <PageSitios farmacias={farmacias} />}
           </Suspense>
         </div>

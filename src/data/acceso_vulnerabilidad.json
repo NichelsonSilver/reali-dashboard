@@ -1,0 +1,113 @@
+{
+ "fecha_corte": "2026-11",
+ "igvust": "2026-06",
+ "cerca_m": 500,
+ "cuartiles": [
+  {
+   "cuartil": 1,
+   "comunas": 86,
+   "poblacion": 1210784,
+   "farmacias": 259,
+   "cadena": 75,
+   "independiente": 161,
+   "municipal": 23,
+   "otra": 0,
+   "almacenes": 44,
+   "comunas_sin_farmacia": 18,
+   "comunas_solo_almacen": 12,
+   "acceso": {
+    "personas": 665434,
+    "pct_cerca": 40.6,
+    "mediana_m": 599
+   }
+  },
+  {
+   "cuartil": 2,
+   "comunas": 87,
+   "poblacion": 2888306,
+   "farmacias": 700,
+   "cadena": 232,
+   "independiente": 411,
+   "municipal": 56,
+   "otra": 1,
+   "almacenes": 25,
+   "comunas_sin_farmacia": 7,
+   "comunas_solo_almacen": 4,
+   "acceso": {
+    "personas": 2205462,
+    "pct_cerca": 49.1,
+    "mediana_m": 507
+   }
+  },
+  {
+   "cuartil": 3,
+   "comunas": 86,
+   "poblacion": 5269238,
+   "farmacias": 1578,
+   "cadena": 649,
+   "independiente": 863,
+   "municipal": 54,
+   "otra": 12,
+   "almacenes": 18,
+   "comunas_sin_farmacia": 8,
+   "comunas_solo_almacen": 4,
+   "acceso": {
+    "personas": 4334636,
+    "pct_cerca": 54.1,
+    "mediana_m": 463
+   }
+  },
+  {
+   "cuartil": 4,
+   "comunas": 87,
+   "poblacion": 9112104,
+   "farmacias": 3770,
+   "cadena": 1787,
+   "independiente": 1843,
+   "municipal": 97,
+   "otra": 43,
+   "almacenes": 13,
+   "comunas_sin_farmacia": 7,
+   "comunas_solo_almacen": 2,
+   "acceso": {
+    "personas": 8128220,
+    "pct_cerca": 66.1,
+    "mediana_m": 367
+   }
+  }
+ ],
+ "chile": {
+  "personas": 15333752,
+  "pct_cerca": 59.2,
+  "mediana_m": 418,
+  "nse": {
+   "alto": {
+    "personas": 2923461,
+    "pct_cerca": 71.5,
+    "mediana_m": 317
+   },
+   "medio": {
+    "personas": 7182414,
+    "pct_cerca": 63.8,
+    "mediana_m": 388
+   },
+   "bajo": {
+    "personas": 5217719,
+    "pct_cerca": 46.0,
+    "mediana_m": 538
+   }
+  }
+ },
+ "indh": {
+  "fecha_dato": "2026-01",
+  "total": 6580,
+  "q1": 327,
+  "pct_q1": 5,
+  "q4": 3812,
+  "pct_q4": 57.8,
+  "almacenes": 98,
+  "almacenes_q1": 43,
+  "comunas_sin_farmacia": 19,
+  "comunas_solo_almacen": 14
+ }
+}

@@ -1,293 +1,230 @@
-import { useMemo } from "react";
-import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, Cell,
-  PieChart, Pie, ResponsiveContainer,
-} from "recharts";
-import { Farmacia } from "../types";
-import { DemografiaCenso } from "../types";
+import { useMemo, useState } from "react";
+import { DemografiaCenso, Farmacia } from "../types";
 import { useGseAim } from "../hooks/useGseAim";
+import { useIgvust } from "../hooks/useIgvust";
+import { useSalud } from "../hooks/useCapasVerticales";
+import { useModeloVentas } from "../hooks/useModeloVentas";
+import { useCapaNSE, useManzanasRM } from "../hooks/useGeoCapas";
 import { gseEnComunas } from "../utils/territorio";
-import { COLOR_NSE } from "../constants";
+import { PesosDemografia, gastoZona, indicadoresZona } from "../utils/resumen";
+import {
+  Barrio, FilaCuartil, accesoPorNivel, barrios as calculaBarrios, esAccesoFijo, esRegistrada, leerCuartiles,
+  medirManzanas, resumenAcceso,
+} from "../utils/acceso";
+import pesosRaw from "../data/pesos_demografia.json";
+import accesoRaw from "../data/acceso_vulnerabilidad.json";
+import MapaDemografia from "./MapaDemografia";
+import { C, Cifra, LeyendaNSE, bajada, fmt, nota, pct0, selector, tarjeta, tituloTarjeta } from "./PiezasResumen";
+import {
+  AccesoPorNSE, CuartilesVulnerabilidad, EdadesVsChile, FilaComuna, ListaBarrios, NSEPorComuna, TablaComunas, TiposPorCuartil,
+} from "./PiezasDemografia";
 
-interface Props {
-  farmacias: Farmacia[];
-  demografia: DemografiaCenso[];
-}
-
-const C = {
-  bg: "#F4F1EA", bgCard: "#FDFCFA", border: "#E3DFD3",
-  text: "#0B1A2E", text2: "#3E4A61", text3: "#5D6880",
+const PESOS: PesosDemografia = pesosRaw;
+const CUARTILES = leerCuartiles(accesoRaw.cuartiles as FilaCuartil[]);
+const { chile: ACCESO_CHILE, indh: INDH } = accesoRaw;
+const NACIONAL = {
+  poblacion: CUARTILES.reduce((s, f) => s + f.poblacion, 0),
+  farmacias: CUARTILES.reduce((s, f) => s + f.farmacias, 0),
+  sinNada: CUARTILES.reduce((s, f) => s + f.comunas_sin_farmacia - f.comunas_solo_almacen, 0),
+  soloAlmacen: CUARTILES.reduce((s, f) => s + f.comunas_solo_almacen, 0),
 };
+const POR_10MIL_CHILE = (NACIONAL.farmacias / NACIONAL.poblacion) * 10_000;
 
-const secTitle: React.CSSProperties = {
-  fontSize: 11, fontWeight: 600, color: C.text, marginBottom: 12,
-};
+// Con toda la RM cargada son 48 mil polígonos: el mapa espera a que se elija una comuna.
+const MAX_MANZANAS_MAPA = 12_000;
+const TOP_BARRIOS = 6;
+const TRAMOS = [
+  { edad: "0-14", k: "edad_0_14" }, { edad: "15-29", k: "edad_15_29" }, { edad: "30-44", k: "edad_30_44" },
+  { edad: "45-59", k: "edad_45_59" }, { edad: "60+", k: "edad_60_mas" },
+] as const;
 
-const TOP = 10;
+const titulo: React.CSSProperties = { fontSize: 16, fontWeight: 800, color: C.text, margin: "26px 0 10px" };
+const aviso: React.CSSProperties = { ...bajada, padding: 24, textAlign: "center" };
 
-// "Top 10 comunas" con 2 comunas cargadas promete algo que no hay.
-const tituloRanking = (n: number, que: string) =>
-  n >= TOP ? `Top ${TOP} comunas — ${que}` : `Comunas cargadas (${n}) — ${que}`;
-
-function cifra(n: number): string {
-  if (n >= 1_000_000) return (n / 1_000_000).toLocaleString("es-CL", { maximumFractionDigits: 1 }) + "M";
-  if (n >= 100_000) return Math.round(n / 1_000).toLocaleString("es-CL") + "k";
-  return n.toLocaleString("es-CL");
-}
+interface Props { farmacias: Farmacia[]; demografia: DemografiaCenso[] }
 
 export default function PageDemografia({ farmacias, demografia }: Props) {
   const gseAim = useGseAim();
+  const igvust = useIgvust();
+  const salud = useSalud(true);
+  const { data: insumos } = useModeloVentas(true);
+  const { data: manzanas, error: errorManzanas } = useManzanasRM(true);
+  const { data: capaNSE, error: errorNSE } = useCapaNSE(true);
 
-  // El censo es nacional; la base de farmacias puede ser una muestra. Todo en
-  // esta página se calcula sobre las comunas (por CUT) que tienen farmacias
-  // cargadas: si no, "farmacias / 100k hab" divide 321 locales por todo Chile.
-  const cuts = useMemo(
-    () => new Set(farmacias.map((f) => f.cod_comuna).filter((c): c is number => c != null)),
-    [farmacias],
+  // El censo es nacional y las farmacias pueden ser una muestra: el universo
+  // son las comunas (por CUT) con farmacias cargadas.
+  const comunas = useMemo(() => {
+    const m = new Map<number, string>();
+    for (const f of farmacias) if (f.cod_comuna) m.set(f.cod_comuna, f.comuna);
+    return new Map([...m.entries()].sort((a, b) => a[1].localeCompare(b[1], "es")));
+  }, [farmacias]);
+
+  const [cutFiltro, setCutFiltro] = useState<number | null>(null);
+  const [barrio, setBarrio] = useState<Barrio | null>(null);
+  const cuts = useMemo(() => new Set(cutFiltro != null ? [cutFiltro] : comunas.keys()), [cutFiltro, comunas]);
+
+  // ── Barrio a barrio ──
+  const medidas = useMemo(
+    () => (manzanas && capaNSE && farmacias.length ? medirManzanas(manzanas, capaNSE, farmacias, cuts) : null),
+    [manzanas, capaNSE, farmacias, cuts],
   );
-  const universo = useMemo(
-    () => demografia.filter((d) => cuts.has(Number(d.cod_comuna)) && d.poblacion > 0),
-    [demografia, cuts],
-  );
+  const acceso = useMemo(() => (medidas ? resumenAcceso(medidas) : null), [medidas]);
+  const porNivel = useMemo(() => (medidas ? accesoPorNivel(medidas) : null), [medidas]);
+  const listaBarrios = useMemo(() => (medidas ? calculaBarrios(medidas) : []), [medidas]);
+  const conGenteLejos = listaBarrios.filter((b) => b.lejos > 0);
+  const enBorde = useMemo(() => medidas?.reduce((s, m) => s + (m.borde ? m.pob : 0), 0) ?? 0, [medidas]);
+  const enMapa = useMemo(() => farmacias.filter((f) => esAccesoFijo(f) && f.cod_comuna != null && cuts.has(f.cod_comuna)), [farmacias, cuts]);
 
-  const kpis = useMemo(() => {
-    if (!universo.length) return null;
-    let poblacion = 0, e60 = 0, escPonderada = 0, pobConEsc = 0;
-    for (const d of universo) {
-      poblacion += d.poblacion;
-      e60 += d.edad_60_mas;
-      // La escolaridad es un promedio comunal: se pondera por población.
-      if (d.escolaridad_promedio > 0) { escPonderada += d.escolaridad_promedio * d.poblacion; pobConEsc += d.poblacion; }
+  // ── Comunas ──
+  const hogaresPorCut = useMemo(() => new Map(demografia.map((d) => [Number(d.cod_comuna), d.hogares])), [demografia]);
+  const nseChile = useMemo(() => gseEnComunas(gseAim, hogaresPorCut, new Set(hogaresPorCut.keys())), [gseAim, hogaresPorCut]);
+  const filas = useMemo<FilaComuna[]>(() => {
+    const registradas = new Map<number, number>(), medicos = new Map<number, number>();
+    for (const f of farmacias) if (f.cod_comuna && esRegistrada(f)) registradas.set(f.cod_comuna, (registradas.get(f.cod_comuna) ?? 0) + 1);
+    for (const e of salud.datos ?? []) {
+      if (e.cod_comuna != null && (e.formato === "centro_medico" || e.formato === "clinica") && (e.estado ?? "activa") === "activa") {
+        medicos.set(e.cod_comuna, (medicos.get(e.cod_comuna) ?? 0) + 1);
+      }
     }
+    return demografia.filter((d) => comunas.has(Number(d.cod_comuna)) && d.poblacion > 0).map((d) => {
+      const cut = Number(d.cod_comuna), solo = new Set([cut]);
+      const nse = gseEnComunas(gseAim, hogaresPorCut, solo);
+      const gasto = insumos ? gastoZona(insumos.zonas, insumos.rural, solo, true) : null;
+      return {
+        cut, nombre: d.nombre_comuna, poblacion: d.poblacion, nse, cuartil: igvust.get(cut)?.cuartil ?? null,
+        por10mil: ((registradas.get(cut) ?? 0) / d.poblacion) * 10_000,
+        indicadores: indicadoresZona([d], nse, gasto, salud.datos ? medicos.get(cut) ?? 0 : null, PESOS),
+      };
+    }).sort((a, b) => (b.por10mil ?? 0) - (a.por10mil ?? 0));
+  }, [farmacias, demografia, comunas, salud.datos, insumos, gseAim, igvust, hogaresPorCut]);
+  const activas = filas.filter((f) => cuts.has(f.cut));
+
+  // ── Zona ──
+  const zona = useMemo(() => {
+    const d = demografia.filter((x) => cuts.has(Number(x.cod_comuna)));
+    const pob = d.reduce((s, x) => s + x.poblacion, 0), pais = demografia.reduce((s, x) => s + x.poblacion, 0);
+    const n = farmacias.filter((f) => f.cod_comuna != null && cuts.has(f.cod_comuna) && esRegistrada(f)).length;
     return {
-      comunas: universo.length,
-      poblacion: cifra(poblacion),
-      farmPor100k: ((farmacias.length / poblacion) * 100_000).toLocaleString("es-CL", { maximumFractionDigits: 1 }),
-      pct60: ((e60 / poblacion) * 100).toLocaleString("es-CL", { maximumFractionDigits: 1 }) + "%",
-      escolaridad: pobConEsc > 0 ? (escPonderada / pobConEsc).toLocaleString("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " años" : "s/d",
+      pob, n,
+      edades: pob > 0 ? TRAMOS.map(({ edad, k }) => ({
+        edad, zona: (d.reduce((s, x) => s + x[k], 0) / pob) * 100, chile: (demografia.reduce((s, x) => s + x[k], 0) / pais) * 100,
+      })) : [],
     };
-  }, [farmacias, universo]);
+  }, [demografia, farmacias, cuts]);
+  const propios = useMemo(() => {
+    const m = new Map<number, string[]>();
+    for (const f of activas) if (f.cuartil != null) m.set(f.cuartil, [...(m.get(f.cuartil) ?? []), f.nombre]);
+    return m;
+  }, [activas]);
 
-  const etaria = useMemo(() => {
-    if (!universo.length) return [];
-    let e0_14 = 0, e15_29 = 0, e30_44 = 0, e45_59 = 0, e60 = 0;
-    for (const d of universo) {
-      e0_14 += d.edad_0_14; e15_29 += d.edad_15_29;
-      e30_44 += d.edad_30_44; e45_59 += d.edad_45_59; e60 += d.edad_60_mas;
-    }
-    const total = e0_14 + e15_29 + e30_44 + e45_59 + e60 || 1;
-    return [
-      { rango: "0–14",  pct: Math.round((e0_14  / total) * 100), color: "#22c55e" },
-      { rango: "15–29", pct: Math.round((e15_29 / total) * 100), color: "#3b82f6" },
-      { rango: "30–44", pct: Math.round((e30_44 / total) * 100), color: "#8b5cf6" },
-      { rango: "45–59", pct: Math.round((e45_59 / total) * 100), color: "#f59e0b" },
-      { rango: "60+",   pct: Math.round((e60    / total) * 100), color: "#ef4444" },
-    ];
-  }, [universo]);
+  if (farmacias.length === 0 || demografia.length === 0) {
+    return <div style={{ flex: 1, ...aviso }}>Cargando datos demográficos…</div>;
+  }
 
-  const genero = useMemo(() => {
-    if (!universo.length) return [];
-    let hombres = 0, mujeres = 0;
-    for (const d of universo) { hombres += d.hombres; mujeres += d.mujeres; }
-    const total = hombres + mujeres || 1;
-    return [
-      { name: "Hombres", value: Math.round((hombres / total) * 100), color: "#3b82f6" },
-      { name: "Mujeres", value: Math.round((mujeres / total) * 100), color: "#ec4899" },
-    ];
-  }, [universo]);
-
-  const topComunas = useMemo(() => {
-    const conteo = new Map<number, number>();
-    for (const f of farmacias) if (f.cod_comuna != null) conteo.set(f.cod_comuna, (conteo.get(f.cod_comuna) ?? 0) + 1);
-
-    // 10-stop blue scale: darkest = highest density
-    const BLUES = [
-      "#1e3a8a", "#1e40af", "#1d4ed8", "#2563eb", "#3b82f6",
-      "#60a5fa", "#7cb9fb", "#93c5fd", "#a8d0fe", "#bfdbfe",
-    ];
-
-    return universo
-      .map((d) => ({
-        comuna: d.nombre_comuna,
-        density: ((conteo.get(Number(d.cod_comuna)) ?? 0) / d.poblacion) * 100_000,
-      }))
-      .sort((a, b) => b.density - a.density)
-      .slice(0, TOP)
-      .map((item, i) => ({ ...item, color: BLUES[i] }));
-  }, [farmacias, universo]);
-
-  const topAdultosMayores = useMemo(() => {
-    return universo
-      .map((d) => ({
-        comuna: d.nombre_comuna,
-        pct: (d.edad_60_mas / d.poblacion) * 100,
-        color: "#D4A017"
-      }))
-      .sort((a, b) => b.pct - a.pct)
-      .slice(0, TOP);
-  }, [universo]);
-
-  // NSE: GSE publicado por AIM Chile para cada comuna, ponderado por los
-  // hogares del censo. Reemplaza un "GSE" que se inventaba con umbrales de
-  // escolaridad, y después un agregado de la capa por UV que borraba la
-  // mezcla de hogares dentro de cada unidad vecinal.
-  const nse = useMemo(() => {
-    const hogaresPorCut = new Map(demografia.map((d) => [Number(d.cod_comuna), d.hogares]));
-    const zona = gseEnComunas(gseAim, hogaresPorCut, cuts);
-    return {
-      ...zona,
-      data: zona.data.map((d) => ({ ...d, pct: Math.round(d.pct * 100), color: COLOR_NSE[d.name] })),
-    };
-  }, [gseAim, demografia, cuts]);
-
-  const kpiItems = kpis ? [
-    { label: "Población total",       val: kpis.poblacion,    color: "#C98410" },
-    { label: "Farmacias / 100k hab",  val: kpis.farmPor100k,  color: "#3E4A61" },
-    { label: "Adultos mayores (60+)", val: kpis.pct60,        color: "#C13B3B" },
-    { label: "Escolaridad promedio",  val: kpis.escolaridad,  color: "#2D8A6B" },
-  ] : [];
+  const [q1, , , q4] = CUARTILES;
+  const alto = porNivel?.find((n) => n.nivel === "alto")?.acceso, bajo = porNivel?.find((n) => n.nivel === "bajo")?.acceso;
+  const tituloBarrios = alto && bajo
+    ? `Al ${pct0(alto.pctCerca)} de la gente de barrios altos le queda cerca una farmacia; en los bajos, al ${pct0(bajo.pctCerca)}`
+    : acceso ? `Al ${pct0(acceso.pctCerca)} de la gente le queda una farmacia a menos de 500 m` : "Distancia a la farmacia";
+  const sinManzanas = medidas != null && medidas.length === 0;
+  const cargandoMapa = !medidas && !errorManzanas && !errorNSE;
 
   return (
-    <div style={{ flex: 1, overflowY: "auto", background: C.bg, padding: "24px 28px" }}>
-
-      {kpis && (
-        <p style={{ fontSize: 12, color: C.text2, margin: "0 0 12px 0" }}>
-          Censo 2024 (INE) de las {kpis.comunas} {kpis.comunas === 1 ? "comuna" : "comunas"} con farmacias cargadas · {farmacias.length.toLocaleString("es-CL")} farmacias.
-        </p>
-      )}
-
-      {/* KPIs */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 24 }}>
-        {kpiItems.map(({ label, val, color }) => (
-          <div key={label} style={{ background: C.bgCard, border: `1px solid ${C.border}`, borderRadius: 10, padding: "16px 18px", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
-            <div style={{ width: 28, height: 3, background: color, borderRadius: 2, marginBottom: 10 }} />
-            <div style={{ fontSize: 24, fontWeight: 700, color: C.text, lineHeight: 1.1 }}>{val}</div>
-            <div style={{ fontSize: 11, color: C.text3, marginTop: 4 }}>{label}</div>
-          </div>
-        ))}
-        {!kpis && (
-          <div style={{ gridColumn: "1/-1", fontSize: 12, color: C.text3, fontStyle: "italic" }}>
-            Sin datos demográficos
-          </div>
-        )}
+    <div style={{ flex: 1, overflowY: "auto", background: "#F4F1EA", padding: "18px 24px 32px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+        <p style={{ ...bajada, margin: 0, fontSize: 12.5 }}>Quién vive en la zona, qué tan cerca le queda una farmacia y cómo se compara con el país.</p>
+        <select aria-label="Comuna" value={cutFiltro ?? ""} style={selector}
+          onChange={(e) => { setCutFiltro(e.target.value ? Number(e.target.value) : null); setBarrio(null); }}>
+          <option value="">Todas las comunas ({comunas.size})</option>
+          {[...comunas].map(([cut, n]) => <option key={cut} value={cut}>{n}</option>)}
+        </select>
       </div>
 
-      {/* Charts row */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
-
-        {/* Distribución etaria */}
-        <div style={{ background: C.bgCard, border: `1px solid ${C.border}`, borderRadius: 10, padding: "16px 20px", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
-          <div style={secTitle}>Distribución etaria</div>
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={etaria} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-              <XAxis dataKey="rango" tick={{ fontSize: 11, fill: C.text3 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 10, fill: C.text3 }} axisLine={false} tickLine={false} tickFormatter={(v) => v + "%"} />
-              <Tooltip
-                formatter={(v) => [v + "%", "Porcentaje"]}
-                contentStyle={{ fontSize: 11, border: `1px solid ${C.border}`, borderRadius: 6 }}
-              />
-              <Bar dataKey="pct" radius={[4, 4, 0, 0]}>
-                {etaria.map((e) => <Cell key={e.rango} fill={e.color} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Distribución género */}
-        <div style={{ background: C.bgCard, border: `1px solid ${C.border}`, borderRadius: 10, padding: "16px 20px", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
-          <div style={secTitle}>Distribución por género</div>
-          <ResponsiveContainer width="100%" height={200}>
-            <PieChart>
-              <Pie
-                data={genero} dataKey="value"
-                cx="50%" cy="50%"
-                innerRadius={45} outerRadius={68}
-                paddingAngle={3}
-                label={({ name, value }) => `${name} ${value}%`}
-                labelLine={false}
-              >
-                {genero.map((g) => <Cell key={g.name} fill={g.color} />)}
-              </Pie>
-              <Tooltip
-                formatter={(v) => [v + "%", ""]}
-                contentStyle={{ fontSize: 11, border: `1px solid ${C.border}`, borderRadius: 6 }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" style={{ ...tarjeta }}>
+        <Cifra tam={24} etiqueta="Población" valor={fmt(zona.pob)} detalle="Censo 2024" />
+        <Cifra tam={24} etiqueta="Tienen farmacia a menos de 500 m" valor={acceso ? pct0(acceso.pctCerca) : "s/d"} detalle={`Chile urbano ${pct0(ACCESO_CHILE.pct_cerca)}`} />
+        <Cifra tam={24} etiqueta="Farmacias por 10 mil habitantes" valor={zona.pob > 0 ? fmt((zona.n / zona.pob) * 10_000, 1) : "s/d"} detalle={`${fmt(zona.n)} farmacias · Chile ${fmt(POR_10MIL_CHILE, 1)}`} />
+        <Cifra tam={24} etiqueta="Cuartil de vulnerabilidad" valor={[...propios.keys()].sort().join(" y ") || "s/d"} detalle="1 = más vulnerable, 4 = menos (IGVUST)" />
       </div>
 
-      {/* Charts row 2: NSE y Adultos Mayores */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
-        {/* NSE */}
-        <div style={{ background: C.bgCard, border: `1px solid ${C.border}`, borderRadius: 10, padding: "16px 20px", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
-          <div style={secTitle}>Nivel socioeconómico — % de hogares</div>
-          {nse.hogaresConDato > 0 ? (
-            <ResponsiveContainer width="100%" height={240}>
-              <PieChart>
-                <Pie
-                  data={nse.data} dataKey="value"
-                  cx="50%" cy="50%"
-                  innerRadius={60} outerRadius={90}
-                  paddingAngle={2}
-                  label={({ name, pct }) => (pct >= 3 ? `${name} ${pct}%` : "")}
-                  labelLine={false}
-                >
-                  {nse.data.map((g) => <Cell key={g.name} fill={g.color} />)}
-                </Pie>
-                <Tooltip
-                  formatter={(_v: number, _n: string, e: { payload?: { pct: number } }) => [`${e.payload?.pct ?? 0}% de hogares`, "GSE AIM"]}
-                  contentStyle={{ fontSize: 11, border: `1px solid ${C.border}`, borderRadius: 6 }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          ) : (
-            <p style={{ fontSize: 12, color: C.text3, fontStyle: "italic" }}>Sin datos NSE para estas comunas</p>
-          )}
-          <div style={{ fontSize: 10, color: C.text3, marginTop: 4 }}>
-            GSE AIM Chile 2023 por comuna (Casen 2017+2022), ponderado por hogares del Censo 2024.{nse.comunasSinDato > 0 && ` ${nse.comunasSinDato} comuna(s) sin dato AIM quedan fuera del %.`}
+      {/* ── Barrio a barrio ── */}
+      <h2 style={titulo}>Barrio a barrio: quién tiene la farmacia cerca</h2>
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-4">
+        <div style={{ ...tarjeta, padding: 0, overflow: "hidden", minHeight: 520, position: "relative", isolation: "isolate" }}>
+          <div style={{ position: "absolute", inset: 0 }}>
+            {medidas && medidas.length > 0 && medidas.length <= MAX_MANZANAS_MAPA && manzanas
+              ? <MapaDemografia manzanas={manzanas} medidas={medidas} farmacias={enMapa} barrio={barrio} clave={String(cutFiltro)} />
+              : <div style={{ ...aviso, marginTop: 180 }}>
+                  {cargandoMapa ? "Midiendo manzanas…"
+                    : errorManzanas || errorNSE ? "No se pudieron cargar las manzanas del censo."
+                    : sinManzanas ? "Las manzanas censales están cargadas solo para la Región Metropolitana."
+                    : "Elige una comuna para ver sus manzanas."}
+                </div>}
           </div>
         </div>
+        <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
+          <div style={tarjeta}>
+            <div style={tituloTarjeta}>{tituloBarrios}</div>
+            <div style={bajada}>Personas con una farmacia a menos de 500 m, según el NSE de su barrio. La marca es Chile.</div>
+            {porNivel && !sinManzanas && <AccesoPorNSE filas={porNivel} chile={ACCESO_CHILE.nse} />}
+          </div>
+          <div style={tarjeta}>
+            <div style={tituloTarjeta}>{conGenteLejos.length > 0 ? "Barrios con más gente lejos de una farmacia" : "Ningún barrio con gente lejos de una farmacia"}</div>
+            {conGenteLejos.length > 0 && <div style={bajada}>Elige uno para verlo en el mapa.</div>}
+            <ListaBarrios barrios={conGenteLejos.slice(0, TOP_BARRIOS)} nombres={comunas} elegido={barrio?.uv ?? null} onElegir={setBarrio} />
+            {enBorde > 0 && (
+              <div style={nota}>No cuenta a {fmt(enBorde)} personas que viven junto al límite de lo cargado: pueden tener una farmacia en la comuna vecina.</div>
+            )}
+          </div>
+        </div>
+      </div>
+      <div style={nota}>
+        Distancia en línea recta desde el centro de cada manzana (Censo 2024) a la farmacia activa más cercana del registro MINSAL; caminando es más. El NSE es el grupo estimado de la unidad vecinal, no el de cada hogar.
+      </div>
 
-        {/* Adultos mayores */}
-        <div style={{ background: C.bgCard, border: `1px solid ${C.border}`, borderRadius: 10, padding: "16px 20px", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
-          <div style={secTitle}>{tituloRanking(topAdultosMayores.length, "% adultos mayores (60+)")}</div>
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={topAdultosMayores} layout="vertical" margin={{ top: 0, right: 20, left: 80, bottom: 0 }}>
-              <XAxis type="number" tick={{ fontSize: 10, fill: C.text3 }} axisLine={false} tickLine={false} />
-              <YAxis type="category" dataKey="comuna" tick={{ fontSize: 11, fill: C.text3 }} axisLine={false} tickLine={false} width={80} />
-              <Tooltip
-                formatter={(v: number) => [v.toFixed(1) + "%", "Adultos Mayores"]}
-                contentStyle={{ fontSize: 11, border: `1px solid ${C.border}`, borderRadius: 6 }}
-              />
-              <Bar dataKey="pct" radius={[0, 4, 4, 0]} maxBarSize={36}>
-                {topAdultosMayores.map((d) => <Cell key={d.comuna} fill={d.color} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+      {/* ── Vulnerabilidad: la mirada del INDH ── */}
+      <h2 style={titulo}>Vulnerabilidad: la mirada del INDH, con población y distancia</h2>
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-4">
+        <div style={tarjeta}>
+          <div style={tituloTarjeta}>Las comunas menos vulnerables tienen {fmt(q4.por10mil / q1.por10mil, 1)} veces las farmacias por habitante de las más vulnerables</div>
+          <div style={bajada}>Las comunas de Chile en cuatro grupos iguales, según el índice de vulnerabilidad del Ministerio de Desarrollo Social.</div>
+          <CuartilesVulnerabilidad filas={CUARTILES} propios={propios} />
+          <div style={nota}>
+            El Informe Anual 2026 del INDH (pp. 121-122, datos de enero) cuenta {fmt(INDH.q4)} de {fmt(INDH.total)} farmacias en el grupo menos vulnerable ({fmt(INDH.pct_q4, 1)}%) y {fmt(INDH.q1)} en el más vulnerable ({fmt(INDH.pct_q1)}%). Con nuestro corte {accesoRaw.fecha_corte} da {fmt(q4.pctFarmacias, 1)}% y {fmt(q1.pctFarmacias, 1)}%. Son fuentes y fechas distintas: se comparan los repartos, no los totales. La distancia cubre solo zonas urbanas y aldeas; en el campo es mayor.
+          </div>
+        </div>
+        <div style={tarjeta}>
+          <div style={tituloTarjeta}>El almacén farmacéutico es el que llega a las comunas más vulnerables</div>
+          <div style={{ ...bajada, marginBottom: 8 }}>Cómo se reparte cada tipo de local entre los cuatro grupos de comunas.</div>
+          <TiposPorCuartil filas={CUARTILES} />
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
+            <Cifra etiqueta="Comunas sin farmacia ni almacén" valor={fmt(NACIONAL.sinNada)} detalle={`INDH, enero: ${INDH.comunas_sin_farmacia}`} />
+            <Cifra etiqueta="Comunas con solo un almacén" valor={fmt(NACIONAL.soloAlmacen)} detalle={`INDH, enero: ${INDH.comunas_solo_almacen}`} />
+          </div>
         </div>
       </div>
 
-      {/* Densidad farmacéutica */}
-      <div style={{ background: C.bgCard, border: `1px solid ${C.border}`, borderRadius: 10, padding: "16px 20px", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
-        <div style={secTitle}>{tituloRanking(topComunas.length, "densidad farmacéutica (farmacias / 100k hab)")}</div>
-        {topComunas.length > 0 ? (
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={topComunas} layout="vertical" margin={{ top: 0, right: 20, left: 80, bottom: 0 }}>
-              <XAxis type="number" tick={{ fontSize: 10, fill: C.text3 }} axisLine={false} tickLine={false} />
-              <YAxis type="category" dataKey="comuna" tick={{ fontSize: 11, fill: C.text3 }} axisLine={false} tickLine={false} width={75} />
-              <Tooltip
-                formatter={(v) => [Number(v).toFixed(1), "Farm / 100k"]}
-                contentStyle={{ fontSize: 11, border: `1px solid ${C.border}`, borderRadius: 6 }}
-              />
-              <Bar dataKey="density" radius={[0, 4, 4, 0]} maxBarSize={36}>
-                {topComunas.map((d) => <Cell key={d.comuna} fill={d.color} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        ) : (
-          <p style={{ fontSize: 12, color: C.text3, fontStyle: "italic" }}>Sin datos de población para las comunas cargadas</p>
-        )}
+      {/* ── Comunas ── */}
+      <h2 style={titulo}>Comuna a comuna: lo que acompaña a las farmacias</h2>
+      <div style={tarjeta}>
+        <div style={tituloTarjeta}>Los datos van de izquierda a derecha según cuánto pesan</div>
+        <div style={bajada}>El peso es la correlación de cada dato con las farmacias por habitante en {PESOS.comunas} comunas. Dice qué las acompaña, no qué las hace vender.</div>
+        <TablaComunas filas={filas} chile={{ poblacion: NACIONAL.poblacion, por10mil: POR_10MIL_CHILE }} activas={cuts} />
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" style={{ marginTop: 16 }}>
+        <div style={tarjeta}>
+          <div style={tituloTarjeta}>Nivel socioeconómico de los hogares</div>
+          <div style={bajada}>GSE AIM 2023 por comuna, ponderado por hogares del Censo 2024.</div>
+          <NSEPorComuna filas={[...activas.slice(0, 10), { nombre: "Chile", nse: nseChile }]} />
+          <div style={{ marginTop: 10, fontSize: 10.5, color: C.text3 }}>Chile</div>
+          <LeyendaNSE data={nseChile.data} />
+        </div>
+        <div style={tarjeta}>
+          <div style={tituloTarjeta}>Edades</div>
+          <div style={bajada}>La barra es la zona, la marca es Chile. Última columna: diferencia en puntos.</div>
+          <EdadesVsChile filas={zona.edades} />
+          <div style={nota}>La población de 60 años o más no se relaciona con la cantidad de farmacias entre comunas (peso {fmt(PESOS.indicadores.mayores60.peso, 2)}).</div>
+        </div>
       </div>
     </div>
   );

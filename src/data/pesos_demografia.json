@@ -1,0 +1,35 @@
+{
+ "fecha_corte": "2026-11",
+ "comunas": 171,
+ "min_poblacion": 20000,
+ "indicadores": {
+  "nse_alto": {
+   "peso": 0.58,
+   "chile": 18.81
+  },
+  "escolaridad": {
+   "peso": 0.54,
+   "chile": 10.39
+  },
+  "gasto_hogar": {
+   "peso": 0.5,
+   "chile": 65924.92
+  },
+  "medicos": {
+   "peso": 0.4,
+   "chile": 0.72
+  },
+  "mujeres": {
+   "peso": 0.32,
+   "chile": 51.48
+  },
+  "menores15": {
+   "peso": -0.2,
+   "chile": 17.72
+  },
+  "mayores60": {
+   "peso": -0.13,
+   "chile": 19.83
+  }
+ }
+}

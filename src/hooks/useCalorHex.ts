@@ -26,13 +26,37 @@ export interface PropsCeldaCalor {
 
 // El score de las celdas no depende de los filtros del panel: se calcula una
 // vez por sesión y por marca evaluada, con todas las farmacias de punto confiable.
-const cacheScore = new Map<CadenaFarmaceutica, { farmacias: Farmacia[]; res: Promise<Map<string, ScoreCelda>> }>();
+const cacheScore = new Map<string, { farmacias: Farmacia[]; res: Promise<Map<string, ScoreCelda>> }>();
 
-export function useCalorHex(modo: ModoCalor | null, farmacias: Farmacia[], cadena: CadenaFarmaceutica = CADENA_CLIENTE) {
-  const activo = modo !== null;
+// El Resumen es la página de inicio y calcula sin que nadie lo pida: ~22 ms por
+// celda son 2 s en la muestra y 11 minutos en el país. Sobre este tope espera a
+// que se elija una comuna.
+const MAX_CELDAS_AUTO = 5_000;
+
+interface Opciones {
+  /** Comunas a mostrar (CUT): recorta celdas, lecturas y, con el país cargado, también el cálculo. */
+  cuts?: Set<number>;
+  /** Calcula el score aunque la capa no esté encendida (el Resumen lo muestra en cifras). */
+  siempreScore?: boolean;
+}
+
+export function useCalorHex(
+  modo: ModoCalor | null, farmacias: Farmacia[], cadena: CadenaFarmaceutica = CADENA_CLIENTE,
+  { cuts, siempreScore = false }: Opciones = {},
+) {
+  const activo = modo !== null || siempreScore;
   // la capa de paso también lo usa: su "qué mirar" cruza el flujo con el score
-  const conScore = modo === "score" || modo === "paso";
+  const pideScore = siempreScore || modo === "score" || modo === "paso";
   const { data: insumos, error: errorInsumos } = useModeloVentas(activo);
+  const zonas = useMemo(
+    () => (insumos ? (cuts ? insumos.zonas.filter((z) => cuts.has(z.cod_comuna)) : insumos.zonas) : null),
+    [insumos, cuts],
+  );
+  const pais = !!insumos && insumos.zonas.length > MAX_CELDAS_AUTO;
+  const faltaComuna = siempreScore && pais && !!zonas && zonas.length > MAX_CELDAS_AUTO;
+  const conScore = pideScore && !faltaComuna;
+  // con el país cargado se calcula solo lo recortado; si no, todo, una vez
+  const cutsCalculo = pais ? cuts : undefined;
   const { data: capaNSE, error: errorNSE } = useCapaNSE(conScore);
   const [scores, setScores] = useState<Map<string, ScoreCelda> | null>(null);
   const [errorScore, setErrorScore] = useState<string | null>(null);
@@ -43,29 +67,30 @@ export function useCalorHex(modo: ModoCalor | null, farmacias: Farmacia[], caden
     let vivo = true;
     setScores(null);
     setErrorScore(null);
-    let c = cacheScore.get(cadena);
+    const clave = cutsCalculo ? `${cadena}|${[...cutsCalculo].sort().join()}` : cadena;
+    let c = cacheScore.get(clave);
     if (!c || c.farmacias !== farmacias) {
       const res = scorePorHex(farmacias, capaNSE, insumos, cadena, (hechas, total) => {
         if (vivo) setProgreso({ hechas, total });
-      });
+      }, cutsCalculo);
       c = { farmacias, res };
-      cacheScore.set(cadena, c);
+      cacheScore.set(clave, c);
     }
     c.res
       .then((m) => { if (vivo) { setScores(m); setProgreso(null); } })
       .catch((e) => {
-        cacheScore.delete(cadena);
+        cacheScore.delete(clave);
         if (vivo) setErrorScore(e instanceof Error ? e.message : "Error al calcular el score");
       });
     return () => { vivo = false; };
-  }, [conScore, insumos, capaNSE, farmacias, cadena]);
+  }, [conScore, insumos, capaNSE, farmacias, cadena, cutsCalculo]);
 
   const poligonos = useMemo(() => (insumos ? poligonosHex(insumos.zonas) : null), [insumos]);
 
   const geojson = useMemo((): FeatureCollection<Polygon, PropsCeldaCalor> | null => {
-    if (!insumos || !poligonos || !modo) return null;
+    if (!zonas || !poligonos || !modo) return null;
     if (modo === "score" && !scores) return null;
-    const features = insumos.zonas.flatMap((z) => {
+    const features = zonas.flatMap((z) => {
       const anillo = poligonos.get(z.h3);
       const s = scores?.get(z.h3) ?? null;
       const saldo = saldoPaso(z);
@@ -90,7 +115,7 @@ export function useCalorHex(modo: ModoCalor | null, farmacias: Farmacia[], caden
       }];
     });
     return { type: "FeatureCollection", features };
-  }, [insumos, poligonos, scores, modo]);
+  }, [zonas, poligonos, scores, modo]);
 
   const cortesDemanda = useMemo(
     () => (insumos ? cortesQuintil(insumos.zonas.map((z) => z.demanda_mes).filter((d) => d > 0)) : []),
@@ -102,22 +127,27 @@ export function useCalorHex(modo: ModoCalor | null, farmacias: Farmacia[], caden
   );
 
   const insight = useMemo(() => {
-    if (!insumos) return null;
+    if (!zonas) return null;
     return {
-      demanda: insightDemanda(insumos.zonas),
-      score: scores ? insightScore(insumos.zonas, scores, CLASES_SCORE[2].desde) : null,
-      paso: insightPaso(insumos.zonas, scores),
+      demanda: insightDemanda(zonas),
+      score: scores ? insightScore(zonas, scores, CLASES_SCORE[2].desde) : null,
+      paso: insightPaso(zonas, scores),
     };
-  }, [insumos, scores]);
+  }, [zonas, scores]);
 
   return {
     geojson,
+    /** Celdas del recorte y sus scores: los lee el Resumen. */
+    zonas,
+    scores,
+    insumos,
+    faltaComuna,
     cortesDemanda,
     cortesPaso,
     insight,
     modelo: insumos?.modelo ?? null,
     progreso,
-    cargando: activo && !geojson && !errorInsumos && !errorNSE && !errorScore,
+    cargando: modo !== null && !geojson && !faltaComuna && !errorInsumos && !errorNSE && !errorScore,
     error: errorInsumos ?? errorNSE ?? errorScore,
   };
 }
