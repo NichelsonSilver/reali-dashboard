@@ -50,3 +50,21 @@ document.querySelectorAll('.faq-q').forEach(btn => {
     lucide.createIcons();
   });
 });
+
+// Origen de la visita: los enlaces de LinkedIn llevan utm_*. Se guarda solo
+// durante la sesión del navegador y el formulario lo agrega al mensaje de
+// WhatsApp, a la vista de quien lo envía.
+try {
+  const utm = new URLSearchParams(location.search);
+  if (utm.get('utm_source')) {
+    sessionStorage.setItem('reali-origen',
+      [utm.get('utm_source'), utm.get('utm_content')].filter(Boolean).join(' / ').slice(0, 80));
+  }
+} catch { /* sin sessionStorage: se pierde el origen, nada más */ }
+
+function origenVisita() {
+  try {
+    const o = sessionStorage.getItem('reali-origen');
+    return o ? `\n\n(Llegué desde: ${o})` : '';
+  } catch { return ''; }
+}

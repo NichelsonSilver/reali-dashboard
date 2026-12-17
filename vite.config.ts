@@ -14,6 +14,8 @@ export default defineConfig({
             req.url = '/web/index.html'
           } else if (path === '/sig' || path === '/sig/') {
             req.url = '/web/sig.html'
+          } else if (path === '/geomarketing' || path === '/geomarketing/') {
+            req.url = '/web/geomarketing.html'
           } else if (path === '/comparador' || path === '/comparador/') {
             req.url = '/web/comparador.html'
           } else if (path === '/noticias' || path === '/noticias/') {

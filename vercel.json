@@ -3,6 +3,7 @@
   "routes": [
     { "src": "/", "dest": "/web/index.html" },
     { "src": "/sig/?", "dest": "/web/sig.html" },
+    { "src": "/geomarketing/?", "dest": "/web/geomarketing.html" },
     { "src": "/comparador/?", "dest": "/web/comparador.html" },
     { "src": "/noticias/?", "dest": "/web/noticias.html" },
     { "src": "/comparador-demo/?", "dest": "/comparador-demo/index.html" },

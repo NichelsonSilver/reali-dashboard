@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estudios de geomarketing en Chile por industria | REALI</title>
+<meta name="description" content="Estudios de geomarketing para decidir dónde abrir, cerrar o arrendar un local en Chile: farmacias, supermercados, ferreterías, bancos, gimnasios, bencineras e inmobiliario.">
+<link rel="canonical" href="https://www.realidata.cl/geomarketing">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.realidata.cl/geomarketing">
+<meta property="og:site_name" content="REALI">
+<meta property="og:locale" content="es_CL">
+<meta property="og:title" content="Estudios de geomarketing en Chile por industria | REALI">
+<meta property="og:description" content="Cada industria le hace una pregunta distinta al mapa. Así las responde REALI.">
+<meta property="og:image" content="https://www.realidata.cl/web/assets/og-reali.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/web/assets/logo-mark.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Service",
+      "name": "Estudios de geomarketing",
+      "provider": {
+        "@id": "https://www.realidata.cl/#org"
+      },
+      "serviceType": "Geomarketing y location intelligence",
+      "areaServed": "Chile",
+      "url": "https://www.realidata.cl/geomarketing",
+      "description": "Estudios de geomarketing para decidir dónde abrir, cerrar o arrendar un local en Chile: farmacias, supermercados, ferreterías, bancos, gimnasios, bencineras e inmobiliario."
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "¿Qué es un estudio de geomarketing?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Es un análisis que usa la ubicación para responder una decisión comercial: dónde abrir, qué sucursal cerrar, qué zona atender o qué rubro arrendar. Cruza quién vive y quién pasa por un lugar con la oferta que ya existe."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Trabajan con rubros distintos de farmacias?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sí, con estudios a medida. La plataforma con venta estimada por local está lista para farmacias. En otros rubros ya tenemos mapeadas las principales cadenas y los datos del territorio, y el modelo se arma según la pregunta de cada industria."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Por qué no usan el mismo modelo para todos los rubros?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Porque cada uno compra distinto. A una farmacia se llega a pie y seguido; a un supermercado, en auto; a una estación de servicio, según la vía. Copiar el radio o los pesos de un rubro a otro da un mapa bonito y una mala decisión."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Qué datos necesito para empezar?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ninguno para la primera conversación: basta la decisión que quieres tomar y la zona. Si tienes ventas por local o clientes por sector, en agregado, el resultado se ajusta a tu negocio."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Qué recibo al final?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Un informe con la respuesta, los mapas y los supuestos, y los datos en Excel, CSV o GeoJSON. Lo que es estimación va rotulado como estimación, y lo que no se pudo medir queda dicho."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;500;700&family=Montserrat:wght@100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/web/reali.css">
+<style>
+  .rubros{margin-top:40px;display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+  .rubro{background:#fff;border:1px solid rgba(11,26,46,0.1);border-radius:var(--radius-lg);padding:32px;color:#374151;scroll-margin-top:88px}
+  .rubro .service-tag{color:var(--accent-deep)}
+  .rubro-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .rubro h3{font-family:var(--font-heading);font-size:21px;line-height:1.3;color:#0B1A2E;margin:6px 0 12px}
+  .rubro p,.rubro dd{font-size:15px;line-height:1.65}
+  .rubro dl{margin-top:18px;padding-top:16px;border-top:1px solid rgba(11,26,46,0.1)}
+  .rubro dt{font-size:13px;font-weight:700;color:#0B1A2E}
+  .rubro dd{margin:2px 0 12px}
+  @media (max-width:820px){.rubros{grid-template-columns:1fr}.rubro{padding:24px}}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a class="nav-logo" href="/">
+      <img src="/web/assets/logo-mark.png" alt="" style="height:24px;width:auto">
+      <img src="/web/assets/wordmark-bone-light.png" alt="REALI">
+    </a>
+    <div class="nav-links" id="nav-links">
+      <a href="/#servicios">Servicios</a>
+      <a href="/sig">Plataforma</a>
+      <a href="/comparador">Comparador</a>
+      <a href="/geomarketing" class="active">Geomarketing</a>
+      <a href="/noticias">Noticias</a>
+      <a href="/#nosotros">Nosotros</a>
+      <a href="/#contacto">Contacto</a>
+      <a class="solo-movil" href="/dashboard" target="_blank" rel="noopener">Abrir demo →</a>
+    </div>
+    <div class="nav-cta">
+      <a class="btn btn-ghost" href="/dashboard" target="_blank" rel="noopener" title="Abrir demo SIG">
+        <i data-lucide="map" style="width:15px;height:15px"></i>
+        Abrir demo
+      </a>
+      <a class="btn btn-primary" href="/#contacto">
+        <i data-lucide="calendar" style="width:15px;height:15px"></i>
+        Agendar diagnóstico
+      </a>
+      <button class="nav-burger" id="nav-burger" aria-label="Abrir menú" aria-expanded="false" aria-controls="nav-links">
+        <i data-lucide="menu" style="width:22px;height:22px"></i>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="page-hero">
+  <div class="hero-glow"></div>
+  <div class="page-hero-inner">
+    <div class="crumb"><a href="/">Inicio</a> <span>/</span> <span>Geomarketing</span></div>
+    <h1>Cada industria le hace <em>otra pregunta</em> al mapa</h1>
+    <p class="lead">Hacemos estudios de geomarketing para decidir dónde abrir, qué cerrar y a quién arrendar en Chile. La base territorial es la misma; lo que cambia es cómo compra tu cliente, y por eso cambia el estudio.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="/#contacto"><i data-lucide="message-circle" style="width:15px;height:15px"></i> Contar mi caso</a>
+      <a class="btn btn-ghost" href="#rubros">Ver por industria</a>
+    </div>
+  </div>
+</section>
+
+<!-- RUBROS -->
+<section class="section" id="rubros" style="padding-top:64px">
+  <div class="section-inner">
+    <h2 class="section-title">Qué pregunta cada rubro</h2>
+    <p class="section-lead">Farmacias es nuestro producto más avanzado. En los demás decimos qué está mapeado y qué habría que sumar antes de darte una respuesta. Conteos del corte de noviembre de 2026.</p>
+    <div class="rubros">
+      <article class="rubro" id="farmacias">
+        <div class="rubro-top"><div class="service-icon"><i data-lucide="pill" style="width:20px;height:20px"></i></div><span class="service-tag">Plataforma lista</span></div>
+        <div class="service-num">FARMACIAS Y SALUD</div>
+        <h3>¿Cuánto vendería aquí, y cuánto le quita a mi red?</h3>
+        <p>La compra es frecuente y de cercanía. Manda la distancia a pie, la edad del barrio y la farmacia que ya está a la vuelta.</p>
+        <dl><dt>Ya en el mapa</dt><dd>6.500 farmacias activas y 4.133 establecimientos de salud, con demanda por barrio y venta estimada por local.</dd><dt>Falta para cerrarlo</dt><dd>Tus ventas por local, para ajustar el modelo a tu red.</dd></dl>
+      </article>
+
+      <article class="rubro" id="supermercados">
+        <div class="rubro-top"><div class="service-icon"><i data-lucide="shopping-cart" style="width:20px;height:20px"></i></div><span class="service-tag amber">Estudio a medida</span></div>
+        <div class="service-num">SUPERMERCADOS Y CONVENIENCIA</div>
+        <h3>¿Compra de la semana o compra de paso?</h3>
+        <p>Son dos estudios distintos. El supermercado se mide por el hogar y el viaje en auto; la conveniencia, por el flujo de la esquina y la hora del día.</p>
+        <dl><dt>Ya en el mapa</dt><dd>649 supermercados y 989 tiendas de conveniencia de cadena, más el entorno comercial de cada punto. Lider y los minimarkets independientes no están en esos conteos.</dd><dt>Falta para cerrarlo</dt><dd>Superficie de sala y ticket por formato.</dd></dl>
+      </article>
+
+      <article class="rubro" id="ferreterias">
+        <div class="rubro-top"><div class="service-icon"><i data-lucide="hammer" style="width:20px;height:20px"></i></div><span class="service-tag amber">Estudio a medida</span></div>
+        <div class="service-num">FERRETERÍA Y HOGAR</div>
+        <h3>¿Mi cliente aquí es el maestro o la familia?</h3>
+        <p>El contratista compra temprano, seguido y cerca de la obra; el hogar compra el fin de semana. La misma comuna puede servir para uno y no para el otro.</p>
+        <dl><dt>Ya en el mapa</dt><dd>279 locales de cadena y red Chilemat, y la densidad de ferreterías independientes por comuna según el SII.</dd><dt>Falta para cerrarlo</dt><dd>Permisos de edificación de la zona y tu mezcla de clientes.</dd></dl>
+      </article>
+
+      <article class="rubro" id="bancos">
+        <div class="rubro-top"><div class="service-icon"><i data-lucide="landmark" style="width:20px;height:20px"></i></div><span class="service-tag amber">Estudio a medida</span></div>
+        <div class="service-num">BANCA Y SERVICIOS</div>
+        <h3>¿Qué sucursal puedo cerrar sin dejar a nadie lejos?</h3>
+        <p>La pregunta suele ser de cobertura, no de apertura: cuántos clientes quedan sin alternativa cercana y qué sucursal los absorbe.</p>
+        <dl><dt>Ya en el mapa</dt><dd>1.099 sucursales ubicadas en el mapa. Es una reconstrucción propia, no el conteo oficial de la CMF.</dd><dt>Falta para cerrarlo</dt><dd>La comuna o el sector de tus clientes, en agregado y sin datos personales.</dd></dl>
+      </article>
+
+      <article class="rubro" id="gimnasios">
+        <div class="rubro-top"><div class="service-icon"><i data-lucide="dumbbell" style="width:20px;height:20px"></i></div><span class="service-tag amber">Estudio a medida</span></div>
+        <div class="service-num">GIMNASIOS Y BIENESTAR</div>
+        <h3>¿Entrenan cerca de la casa o del trabajo?</h3>
+        <p>La respuesta cambia el área de influencia completa. Pesan la edad, el tiempo de viaje y la capacidad que ya ofrece la competencia.</p>
+        <dl><dt>Ya en el mapa</dt><dd>174 gimnasios de cadena y la densidad del rubro por comuna según el SII.</dd><dt>Falta para cerrarlo</dt><dd>Socios por sede y hora de uso.</dd></dl>
+      </article>
+
+      <article class="rubro" id="mascotas">
+        <div class="rubro-top"><div class="service-icon"><i data-lucide="paw-print" style="width:20px;height:20px"></i></div><span class="service-tag amber">Estudio a medida</span></div>
+        <div class="service-num">MASCOTAS Y ESPECIALISTAS</div>
+        <h3>¿Hay hogares suficientes para una tienda de nicho?</h3>
+        <p>Con una demanda más dispersa, el radio crece y el nivel socioeconómico pesa más que la cantidad de vecinos.</p>
+        <dl><dt>Ya en el mapa</dt><dd>107 tiendas de mascotas y 303 de belleza de cadena, con la densidad de independientes por comuna.</dd><dt>Falta para cerrarlo</dt><dd>Ticket y frecuencia de tu categoría.</dd></dl>
+      </article>
+
+      <article class="rubro" id="bencineras">
+        <div class="rubro-top"><div class="service-icon"><i data-lucide="fuel" style="width:20px;height:20px"></i></div><span class="service-tag amber">Estudio a medida</span></div>
+        <div class="service-num">ESTACIONES DE SERVICIO</div>
+        <h3>¿Qué pasa por esta vía, y por qué lado?</h3>
+        <p>El vecino importa menos que el flujo: sentido de la calle, acceso, precio de la estación siguiente y qué tienda acompaña al surtidor.</p>
+        <dl><dt>Ya en el mapa</dt><dd>1.813 estaciones que informan su precio a la CNE.</dd><dt>Falta para cerrarlo</dt><dd>Conteo vehicular del eje: no lo tenemos y hay que medirlo o comprarlo.</dd></dl>
+      </article>
+
+      <article class="rubro" id="inmobiliario">
+        <div class="rubro-top"><div class="service-icon"><i data-lucide="building-2" style="width:20px;height:20px"></i></div><span class="service-tag amber">Estudio a medida</span></div>
+        <div class="service-num">INMOBILIARIO Y STRIP CENTERS</div>
+        <h3>¿Qué rubro le falta a esta esquina?</h3>
+        <p>Aquí se invierte la pregunta: el lugar ya está y lo que se busca es el operador, la mezcla de locales y el ancla que los sostiene.</p>
+        <dl><dt>Ya en el mapa</dt><dd>Los rubros de esta página sobre un mismo mapa, con población, hogares y nivel socioeconómico del entorno.</dd><dt>Falta para cerrarlo</dt><dd>El plano, las superficies y la renta esperada.</dd></dl>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- MÉTODO -->
+<section class="section process-bg" id="metodo">
+  <div class="section-inner">
+    <h2 class="section-title">Cómo se arma un estudio</h2>
+    <p class="section-lead">El orden importa: primero la decisión, después los datos.</p>
+    <div class="process-steps">
+      <div class="process-step"><div class="step-dot active">01</div><h4>La decisión</h4><p>Qué vas a hacer distinto según el resultado. Si nada cambia, no hace falta un estudio.</p></div>
+      <div class="process-step"><div class="step-dot">02</div><h4>El área real</h4><p>De dónde viene tu cliente: a pie, en auto o de paso. No siempre es un círculo de un kilómetro.</p></div>
+      <div class="process-step"><div class="step-dot">03</div><h4>Demanda y oferta</h4><p>Censo 2024, nivel socioeconómico, movilidad donde existe y los locales que ya compiten.</p></div>
+      <div class="process-step"><div class="step-dot">04</div><h4>La respuesta</h4><p>Zonas o direcciones ordenadas, con sus supuestos y lo que no se pudo medir.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section faq-bg" id="faq">
+  <div class="section-inner">
+    <h2 class="section-title">Preguntas frecuentes</h2>
+    <div class="faq-list">
+      <div class="faq-item">
+        <button class="faq-q">
+          <span>¿Qué es un estudio de geomarketing?</span>
+          <i data-lucide="chevron-down" class="faq-chevron" style="width:20px;height:20px"></i>
+        </button>
+        <div class="faq-a"><p>Es un análisis que usa la ubicación para responder una decisión comercial: dónde abrir, qué sucursal cerrar, qué zona atender o qué rubro arrendar. Cruza quién vive y quién pasa por un lugar con la oferta que ya existe.</p></div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q">
+          <span>¿Trabajan con rubros distintos de farmacias?</span>
+          <i data-lucide="chevron-down" class="faq-chevron" style="width:20px;height:20px"></i>
+        </button>
+        <div class="faq-a"><p>Sí, con estudios a medida. La plataforma con venta estimada por local está lista para farmacias. En otros rubros ya tenemos mapeadas las principales cadenas y los datos del territorio, y el modelo se arma según la pregunta de cada industria.</p></div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q">
+          <span>¿Por qué no usan el mismo modelo para todos los rubros?</span>
+          <i data-lucide="chevron-down" class="faq-chevron" style="width:20px;height:20px"></i>
+        </button>
+        <div class="faq-a"><p>Porque cada uno compra distinto. A una farmacia se llega a pie y seguido; a un supermercado, en auto; a una estación de servicio, según la vía. Copiar el radio o los pesos de un rubro a otro da un mapa bonito y una mala decisión.</p></div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q">
+          <span>¿Qué datos necesito para empezar?</span>
+          <i data-lucide="chevron-down" class="faq-chevron" style="width:20px;height:20px"></i>
+        </button>
+        <div class="faq-a"><p>Ninguno para la primera conversación: basta la decisión que quieres tomar y la zona. Si tienes ventas por local o clientes por sector, en agregado, el resultado se ajusta a tu negocio.</p></div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q">
+          <span>¿Qué recibo al final?</span>
+          <i data-lucide="chevron-down" class="faq-chevron" style="width:20px;height:20px"></i>
+        </button>
+        <div class="faq-a"><p>Un informe con la respuesta, los mapas y los supuestos, y los datos en Excel, CSV o GeoJSON. Lo que es estimación va rotulado como estimación, y lo que no se pudo medir queda dicho.</p></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="section">
+  <div class="section-inner">
+    <div class="cta-banner">
+      <div class="glow"></div>
+      <h2>¿Qué decisión tienes sobre la mesa?</h2>
+      <p>Cuéntanos el rubro, la zona y lo que tienes que decidir. Te decimos qué se puede responder con los datos que existen y qué no.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/#contacto"><i data-lucide="message-circle" style="width:15px;height:15px"></i> Contar mi caso</a>
+        <a class="btn btn-ghost" href="/dashboard" target="_blank" rel="noopener"><i data-lucide="map" style="width:15px;height:15px"></i> Ver el demo de farmacias</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">
+      <img src="/web/assets/wordmark-bone-light.png" alt="REALI">
+    </div>
+    <div style="font-size:13px;color:var(--bone-muted);text-align:center">
+      <span style="font-family:var(--font-mono);font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent)">Inteligencia de decisiones basada en datos</span><br>
+      Santiago, Chile — Infraestructura en Google Cloud Platform
+    </div>
+    <div class="footer-meta">
+      © 2026 REALI SpA<br>
+      contacto@realidata.cl<br>
+      <a href="https://www.linkedin.com/company/realispa" target="_blank" rel="noopener" style="color:inherit">LinkedIn</a><br>
+      +56 9 6787 1050
+    </div>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="/web/reali.js"></script>
+
+</body>
+</html>

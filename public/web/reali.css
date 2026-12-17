@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --midnight:#0B1A2E; --graphite:#1C2433; --graphite-2:#232E3F; --graphite-3:#2E3A4E;
   --bone:#F4F1EA; --bone-dim:#BDB9B0; --bone-muted:#8A92A3;
   /* Acento único de marca: Amber (decisión 2026-06-09, ver DISEÑADOR/sistema/decisiones.md)
@@ -368,6 +368,9 @@ body{background:#ffffff;color:#0B1A2E}
   .cta-banner{padding:40px 24px}
 }
 
+/* Con seis links el menú no cabe bajo 1200px */
+.nav-links a{white-space:nowrap}
+@media (min-width:901px) and (max-width:1200px){.nav-links{gap:18px}.nav-cta .btn{padding:10px 14px}}
 /* En celular el botón no cabe junto al logo; "Contacto" y el demo siguen en el menú */
 @media(max-width:520px){
   .nav-cta .btn-primary{display:none}

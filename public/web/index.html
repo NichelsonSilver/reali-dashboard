@@ -1,23 +1,23 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>REALI — Inteligencia de ubicación para farmacias en Chile</title>
-<meta name="description" content="Mapa de todas las farmacias de Chile actualizado cada mes, aperturas y cierres, demografía del Censo 2024 y venta estimada de un local antes de abrirlo.">
+<title>REALI — Inteligencia de ubicación y geomarketing en Chile</title>
+<meta name="description" content="Decide dónde abrir tu próximo local en Chile. Mapa de farmacias actualizado cada mes con venta estimada por local, y estudios de geomarketing para otros rubros.">
 <link rel="canonical" href="https://www.realidata.cl/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.realidata.cl/">
 <meta property="og:site_name" content="REALI">
 <meta property="og:locale" content="es_CL">
-<meta property="og:title" content="REALI — Inteligencia de ubicación para farmacias en Chile">
+<meta property="og:title" content="REALI — Inteligencia de ubicación y geomarketing en Chile">
 <meta property="og:description" content="Inteligencia de ubicación para farmacias y retail en Chile: datos de mercado georreferenciados, análisis de expansión y automatización con IA sobre infraestructura GCP.">
 <!-- pendiente: generar imagen OG 1200×630; brand-full (1024×1024 cuadrada) funciona pero recorta en LinkedIn -->
-<meta property="og:image" content="https://www.realidata.cl/web/assets/brand-full.png">
+<meta property="og:image" content="https://www.realidata.cl/web/assets/og-reali.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="REALI — Inteligencia de ubicación para farmacias en Chile">
+<meta name="twitter:title" content="REALI — Inteligencia de ubicación y geomarketing en Chile">
 <meta name="twitter:description" content="Inteligencia de ubicación para farmacias y retail en Chile: datos de mercado, análisis de expansión y automatización con IA.">
-<meta name="twitter:image" content="https://www.realidata.cl/web/assets/brand-full.png">
+<meta name="twitter:image" content="https://www.realidata.cl/web/assets/og-reali.png">
 <link rel="icon" type="image/png" href="/web/assets/logo-mark.png">
 <script type="application/ld+json">
 {
@@ -29,8 +29,9 @@
       "name": "REALI SpA",
       "url": "https://www.realidata.cl/",
       "logo": "https://www.realidata.cl/web/assets/logo-mark.png",
-      "description": "Firma chilena de inteligencia de ubicación para farmacias: maestro nacional de farmacias con corte mensual, aperturas y cierres, demografía censal y evaluación de sitios con venta estimada.",
+      "description": "Firma chilena de inteligencia de ubicación y geomarketing. Primera línea, farmacias: maestro nacional de farmacias con corte mensual, aperturas y cierres, demografía censal y evaluación de sitios con venta estimada.",
       "email": "contacto@realidata.cl",
+      "sameAs": ["https://www.linkedin.com/company/realispa"],
       "telephone": "+56967871050",
       "address": { "@type": "PostalAddress", "addressLocality": "Santiago", "addressCountry": "CL" },
       "areaServed": "Chile",
@@ -71,6 +72,7 @@
       <a href="/sig">Plataforma</a>
       <a href="#metodo">Método</a>
       <a href="#nosotros">Nosotros</a>
+      <a href="/geomarketing">Geomarketing</a>
       <a href="/noticias">Noticias</a>
       <a href="#contacto">Contacto</a>
       <a class="solo-movil" href="/dashboard" target="_blank" rel="noopener">Abrir demo →</a>
@@ -96,9 +98,9 @@
   <div class="hero-glow"></div>
   <div class="hero-glow-2"></div>
   <div class="hero-tagline-center">
-    <div class="section-eyebrow" style="justify-content:center">Inteligencia de ubicación para farmacias en Chile</div>
-    <h1 style="font-family:var(--font-display);font-size:clamp(34px,8vw,68px);line-height:1.05;letter-spacing:-0.02em;margin-bottom:16px;color:#0B1A2E">Decide dónde abrir <br>la próxima <em style="font-style:normal;color:var(--accent-dim)">farmacia</em></h1>
-    <p style="font-family:var(--font-heading);font-size:clamp(16px,1.8vw,21px);font-weight:500;color:#6B7280;margin-bottom:32px;line-height:1.45;max-width:760px;margin-left:auto;margin-right:auto">Todas las farmacias del país en un mapa que se actualiza cada mes, la demanda de cada barrio y la venta estimada de un local antes de firmar el arriendo.</p>
+    <div class="section-eyebrow" style="justify-content:center">Inteligencia de ubicación y geomarketing en Chile</div>
+    <h1 style="font-family:var(--font-display);font-size:clamp(34px,8vw,68px);line-height:1.05;letter-spacing:-0.02em;margin-bottom:16px;color:#0B1A2E">Decide dónde abrir <br>tu próximo <em style="font-style:normal;color:var(--accent-dim)">local</em></h1>
+    <p style="font-family:var(--font-heading);font-size:clamp(16px,1.8vw,21px);font-weight:500;color:#6B7280;margin-bottom:32px;line-height:1.45;max-width:760px;margin-left:auto;margin-right:auto">Para farmacias, una plataforma con todo el país, la demanda de cada barrio y la venta estimada de un local antes de firmar el arriendo. Para otros rubros, estudios de geomarketing a medida.</p>
     <div class="hero-actions" style="justify-content:center">
       <a class="btn btn-primary" href="/dashboard" target="_blank" rel="noopener">
         <i data-lucide="map" style="width:15px;height:15px"></i>
@@ -118,12 +120,12 @@
         <div class="stat-desc">Registro MINSAL + cadenas, corte noviembre 2026</div>
       </div>
       <div class="stat-card fade-up">
-        <div class="stat-num">307</div>
+        <div class="stat-num">306</div>
         <div class="stat-label">COMUNAS</div>
         <div class="stat-desc">Cobertura nacional, de Arica a Magallanes</div>
       </div>
       <div class="stat-card fade-up">
-        <div class="stat-num">291</div>
+        <div class="stat-num">292</div>
         <div class="stat-label">APERTURAS DETECTADAS</div>
         <div class="stat-desc">Desde agosto 2026, comparando un corte con el anterior</div>
       </div>
@@ -176,6 +178,21 @@
         <span class="service-tag">Generadores de tráfico</span>
       </div>
 
+    </div>
+  </div>
+</section>
+
+<!-- OTROS RUBROS -->
+<section class="section" id="geomarketing" style="padding-top:0">
+  <div class="section-inner">
+    <div class="cta-banner">
+      <div class="glow"></div>
+      <h2>¿Tu rubro no es farmacia?</h2>
+      <p>Un supermercado, un banco y un gimnasio no le preguntan lo mismo al mapa. Hacemos estudios de geomarketing según cómo compra tu cliente, sobre una base que ya reúne las principales cadenas de varios rubros.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/geomarketing">Ver por industria</a>
+        <a class="btn btn-ghost" href="#contacto">Contar mi caso</a>
+      </div>
     </div>
   </div>
 </section>
@@ -298,13 +315,13 @@
         <p>Recolección, limpieza y reportería automáticas, y agentes conectados a los sistemas de la empresa.</p>
         <span class="service-tag amber">A medida</span>
       </div>
-      <div class="service-card">
+      <a class="service-card" href="/geomarketing">
         <div class="service-icon"><i data-lucide="layers" style="width:20px;height:20px"></i></div>
         <div class="service-num">OTROS RUBROS</div>
-        <h3>El mismo mapa, otro vertical</h3>
-        <p>Bencineras, supermercados, conveniencia, bancos y más, con el mismo método de cortes mensuales.</p>
-        <span class="service-tag">Bajo pedido</span>
-      </div>
+        <h3>Estudios de geomarketing</h3>
+        <p>Supermercados, ferreterías, bancos, gimnasios, bencineras e inmobiliario, cada uno con su propia pregunta.</p>
+        <span class="service-tag">Ver por industria →</span>
+      </a>
     </div>
   </div>
 </section>
@@ -464,8 +481,8 @@
     <div class="contact-grid">
       <div>
         <div class="section-eyebrow">Habla con nosotros</div>
-        <h2 class="section-title">Te mostramos el mapa de tu red en 30 minutos</h2>
-        <p style="font-size:16px;color:var(--bone-muted);line-height:1.7;margin-bottom:12px">Cuéntanos en qué zonas estás evaluando abrir o qué competencia quieres seguir. En una llamada te mostramos la plataforma con esas comunas.</p>
+        <h2 class="section-title">Conversemos tu caso en 30 minutos</h2>
+        <p style="font-size:16px;color:var(--bone-muted);line-height:1.7;margin-bottom:12px">Cuéntanos en qué zonas estás evaluando abrir o qué competencia quieres seguir. En una llamada vemos qué se puede responder con los datos que existen.</p>
         <p style="font-size:14px;color:var(--bone-muted);line-height:1.7;margin-bottom:32px">Sin presentaciones genéricas. Sin propuestas estándar.</p>
         <div class="contact-options">
           <a class="contact-option" href="https://wa.me/56967871050" target="_blank" rel="noopener">
@@ -489,7 +506,7 @@
       <div>
         <div class="contact-card">
           <div style="font-family:var(--font-heading);font-size:18px;font-weight:700;margin-bottom:6px">Solicita una demostración</div>
-          <p style="font-size:13px;color:var(--bone-muted)">Cuéntanos sobre tu red y qué decisión quieres respaldar.</p>
+          <p style="font-size:13px;color:var(--bone-muted)">Cuéntanos tu rubro y qué decisión quieres respaldar.</p>
           <form id="diagnostic-form" class="contact-form" onsubmit="handleForm(event)">
             <div class="form-row">
               <div class="field">
@@ -510,7 +527,10 @@
               <select id="f-industria" name="industria">
                 <option value="">Selecciona tu industria</option>
                 <option>Retail / Supermercados</option>
-                <option selected>Farmacias / Salud</option>
+                <option>Farmacias / Salud</option>
+                <option>Ferretería / Hogar</option>
+                <option>Gimnasios / Bienestar</option>
+                <option>Estaciones de servicio</option>
                 <option>Banca / Finanzas</option>
                 <option>E-commerce</option>
                 <option>Inmobiliaria</option>
@@ -551,6 +571,7 @@
     <div class="footer-meta">
       © 2026 REALI SpA<br>
       contacto@realidata.cl<br>
+      <a href="https://www.linkedin.com/company/realispa" target="_blank" rel="noopener" style="color:inherit">LinkedIn</a><br>
       +56 9 6787 1050
     </div>
   </div>
@@ -571,7 +592,7 @@ function handleForm(e) {
 Hola, soy *${data.nombre}* (${data.correo}), de la empresa *${data.empresa}*${industria}.
 
 Te contacto por la siguiente razón:
-${data.desafio}`;
+${data.desafio}${origenVisita()}`;
 
   window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensaje)}`, '_blank', 'noopener');
   e.target.style.display = 'none';
