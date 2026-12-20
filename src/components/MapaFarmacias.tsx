@@ -10,7 +10,7 @@ import {
   COLORES_CONVENIENCIA, ETIQUETA_FORMATO_CONVENIENCIA,
   COLORES_FERRETERIA, ETIQUETA_FORMATO_FERRETERIA,
   COLORES_MASCOTAS,
-  COLORES_SUPERMERCADO, ETIQUETA_FORMATO_SUPERMERCADO,
+  COLORES_SUPERMERCADO, ETIQUETA_FORMATO_SUPERMERCADO, MARCAS_SUPERMERCADO_SII,
   COLORES_GIMNASIO,
   COLORES_BELLEZA, ETIQUETA_FORMATO_BELLEZA,
   COLORES_BANCO, ETIQUETA_FORMATO_BANCO, ETIQUETA_SEGMENTO_BANCO,
@@ -162,7 +162,9 @@ function popupConveniencia(t: TiendaConveniencia, col: string): string {
       ${t.tipologia ? fila("Tipología", t.tipologia) : ""}
       ${t.servicios ? fila("Servicios", t.servicios.split("|").join(" · ")) : ""}
     </div>
-    ${fecha ? `<div class="addr" style="margin-top:6px">Dato del buscador de la marca al ${fecha}</div>` : ""}
+    ${fecha ? `<div class="addr" style="margin-top:6px">${t.id.includes("-cne-")
+      ? "La estación declara la tienda a la CNE; el buscador de la marca no la publica. Dato"
+      : "Dato del buscador de la marca"} al ${fecha}</div>` : ""}
   </div>`;
 }
 
@@ -230,8 +232,10 @@ function popupSupermercado(t: Supermercado, col: string): string {
       ${fila("Comuna", t.comuna)}
       ${t.servicios ? fila("Servicios", t.servicios.split("|").join(" · ")) : ""}
     </div>
-    ${t.fuente_punto === "google" ? `<div class="addr" style="margin-top:6px">Punto ubicado con Google: la marca no lo publica o publica el centro del pueblo</div>` : ""}
-    ${fecha ? `<div class="addr" style="margin-top:6px">Dato del buscador de la marca al ${fecha}</div>` : ""}
+    ${MARCAS_SUPERMERCADO_SII.includes(t.cadena)
+      ? `<div class="addr" style="margin-top:6px">La marca no publica sus locales: local del directorio SII, confirmado en Google Maps${fecha ? ` al ${fecha}` : ""}</div>`
+      : `${t.fuente_punto === "google" ? `<div class="addr" style="margin-top:6px">Punto ubicado con Google: la marca no lo publica o publica el centro del pueblo</div>` : ""}
+    ${fecha ? `<div class="addr" style="margin-top:6px">Dato del buscador de la marca al ${fecha}</div>` : ""}`}
   </div>`;
 }
 

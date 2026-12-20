@@ -29,7 +29,6 @@ bancoestado-e6f891e263,BancoEstado,BancoEstado,estatal,sucursal,Av. Ricardo Lyon
 bancoestado-cf38b07579,BancoEstado - Sucursal Santiago Puente Ñuble,BancoEstado,estatal,sucursal,Av. Vicuña Mackenna 1326,Ñuñoa,13120,Metropolitana,-33.458677,-70.628621,0,activa,,2026-11-27,2026-11
 bancoestado-befd8c22ea,BancoEstado - Sucursal Santiago Vicuña Mackenna,BancoEstado,estatal,sucursal,Av. Vicuña Mackenna 690,Ñuñoa,13120,Metropolitana,-33.4511199,-70.6308842,0,activa,,2026-11-27,2026-11
 bancoestado-f8609782dd,BancoEstado - Sucursal Ñuñoa Plaza,BancoEstado,estatal,sucursal,Av. Irarrázaval 3655,Ñuñoa,13120,Metropolitana,-33.4555843,-70.5927851,0,activa,,2026-11-27,2026-11
-bancoestado-bb222b0abc,ATM Banco Estado,BancoEstado,estatal,sucursal,Av. Pedro de Valdivia 3377,Ñuñoa,13120,Metropolitana,-33.4536327,-70.6050998,0,activa,,2026-11-27,2026-11
 bancoestado-d0b966df30,BancoEstado - Sucursal Santiago Providencia,BancoEstado,estatal,sucursal,Av. Providencia 1710,Providencia,13123,Metropolitana,-33.426139,-70.615595,0,activa,,2026-11-27,2026-11
 santander-e38e70b6b2,Banco Santander,Santander,privado,sucursal,Av. Irarrázaval 2444,Ñuñoa,13120,Metropolitana,-33.453927,-70.6054063,0,activa,,2026-11-27,2026-11
 santander-8aaacbc5f4,Banco Santander,Santander,privado,sucursal,Manuel Montt 65,Providencia,13123,Metropolitana,-33.4294872,-70.6200394,0,activa,,2026-11-27,2026-11
@@ -40,5 +39,13 @@ santander-87d87e474b,Banco Santander,Santander,privado,sucursal,Av. Vicuña Mack
 bice-580c719c87,Banco BICE,BICE,privado,sucursal,La Concepción 22,Providencia,13123,Metropolitana,-33.4255615,-70.6150769,0,activa,,2026-11-27,2026-11
 bancoestado-g5b3004034f,BancoEstado Express,BancoEstado,estatal,sucursal,Pl. Egaña 50,Ñuñoa,13120,Metropolitana,-33.4529585,-70.5716982,0,activa,,2026-11-27,2026-11
 bancoestado-g2fc8f45b0e,BancoEstado Express,BancoEstado,estatal,sucursal,Av. Providencia 2483,Providencia,13123,Metropolitana,-33.4195438,-70.6045895,0,activa,,2026-11-27,2026-11
-santander-g22fa849237,Santander SELECT,Santander,privado,sucursal,"Coyancura 2283, Ofi 302",Providencia,13123,Metropolitana,-33.4231024,-70.607973,0,activa,,2026-11-27,2026-11
 santander-g451318afa8,Caja Auxiliar Banco Santander Drugstore,Santander,privado,sucursal,Av. Providencia 2124,Providencia,13123,Metropolitana,-33.4222709,-70.6113763,0,activa,,2026-11-27,2026-11
+bci-sitio-120,BCI Sucursal Bilbao,BCI,privado,sucursal,Av. Francisco Bilbao 2129,Providencia,13123,Metropolitana,-33.4381075,-70.6049823,0,activa,,2026-12-19,2026-11
+banco-de-chile-sitio-239,Banco de Chile Torre la Industria,Banco de Chile,privado,sucursal,AV. ANDRES BELLO 2757 L 2-B,Providencia,13123,Metropolitana,-33.4151401,-70.6049607,0,activa,,2026-12-20,2026-11
+banco-de-chile-sitio-321,Banco de Chile Forum Edwards Citi,Banco de Chile,privado,sucursal,AV. PROVIDENCIA 2653,Providencia,13123,Metropolitana,-33.4187787,-70.6020196,0,activa,,2026-12-20,2026-11
+banco-de-chile-sitio-333,Banco de Chile Tajamares Edwards Citi,Banco de Chile,privado,sucursal,AV. PROVIDENCIA 655,Providencia,13123,Metropolitana,-33.4336954,-70.6257,0,activa,,2026-12-20,2026-11
+banco-de-chile-sitio-8802,Banco de Chile Embajada USA,Banco de Chile,privado,sucursal,Embajada USA,Providencia,13123,Metropolitana,-33.4124962,-70.604678,0,activa,,2026-12-20,2026-11
+banco-de-chile-sitio-348,Banco de Chile Canal 13,Banco de Chile,privado,sucursal,Ines Matte Urrejola N° 0848,Providencia,13123,Metropolitana,-33.4273537,-70.6270998,0,activa,,2026-12-20,2026-11
+banco-de-chile-sitio-406,Banco de Chile Paseo Las Palmas,Banco de Chile,privado,sucursal,LAS BELLOTAS 265,Providencia,13123,Metropolitana,-33.4230001,-70.6077597,0,activa,,2026-12-20,2026-11
+banco-de-chile-sitio-166,Banco de Chile Seminario,Banco de Chile,privado,sucursal,SEMINARIO 151,Providencia,13123,Metropolitana,-33.4424076,-70.6298273,0,activa,,2026-12-20,2026-11
+itau-gcc5eb7daeb,Itaú,Itaú,privado,sucursal,Av. Providencia 2051,Providencia,13123,Metropolitana,-33.4232782,-70.6116252,0,activa,,2026-12-19,2026-11

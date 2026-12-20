@@ -165,7 +165,7 @@ export interface Ferreteria {
   fecha_corte?: string;
 }
 
-export type MarcaFerreteria = "Easy" | "Sodimac" | "Chilemat" | "Independiente";
+export type MarcaFerreteria = "Easy" | "Sodimac" | "Imperial" | "Construmart" | "Chilemat" | "MTS" | "Independiente";
 
 export type SegmentoFerreteria = "cadena" | "independiente";
 
@@ -235,11 +235,13 @@ export interface Supermercado {
   fecha_corte?: string;
 }
 
-export type MarcaSupermercado = "Jumbo" | "Santa Isabel" | "Unimarc" | "Tottus";
+export type MarcaSupermercado =
+  | "Jumbo" | "Santa Isabel" | "Unimarc" | "Tottus" | "Super 10" | "Mass"
+  | "Lider" | "Lider Express" | "aCuenta" | "Central Mayorista" | "Alvi";
 
 export type SegmentoSupermercado = "cadena";
 
-export type FormatoSupermercado = "hipermercado" | "supermercado";
+export type FormatoSupermercado = "hipermercado" | "supermercado" | "descuento" | "mayorista";
 
 export type FuentePunto = "marca" | "google";
 

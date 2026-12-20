@@ -96,12 +96,17 @@ export const ETIQUETA_FORMATO_CONVENIENCIA: Record<FormatoConveniencia, string> 
 };
 
 // Tiene que coincidir con TIPO en SCRAPER/FERRETERIAS/maestro_ferreterias.py.
-export const MARCAS_FERRETERIA: MarcaFerreteria[] = ["Sodimac", "Easy", "Chilemat", "Independiente"];
+export const MARCAS_FERRETERIA: MarcaFerreteria[] = [
+  "Sodimac", "Easy", "Imperial", "Construmart", "Chilemat", "MTS", "Independiente",
+];
 
 export const COLORES_FERRETERIA: Record<MarcaFerreteria, string> = {
   "Sodimac":       "#0072CE",
   "Easy":          "#D7282F",
+  "Imperial":      "#E2001A",
+  "Construmart":   "#F39200",
   "Chilemat":      "#2E7D32",
+  "MTS":           "#1D4E89",
   "Independiente": "#8A6D3B",
 };
 
@@ -146,17 +151,32 @@ export const ETIQUETA_FORMATO_BELLEZA: Record<FormatoBelleza, string> = {
 };
 
 // Tiene que coincidir con CADENA en SCRAPER/SUPERMERCADOS/maestro_supermercados.py.
-export const MARCAS_SUPERMERCADO: MarcaSupermercado[] = ["Jumbo", "Santa Isabel", "Unimarc", "Tottus"];
+export const MARCAS_SUPERMERCADO: MarcaSupermercado[] = [
+  "Lider", "Lider Express", "Jumbo", "Santa Isabel", "Unimarc", "Tottus",
+  "aCuenta", "Super 10", "Mass", "Alvi", "Central Mayorista",
+];
+
+// Las que no tienen buscador abierto: salen del directorio SII, confirmadas en
+// Google Maps (foto `siigoogle` del maestro). El popup lo dice.
+export const MARCAS_SUPERMERCADO_SII: MarcaSupermercado[] = ["Lider", "Lider Express", "aCuenta", "Alvi", "Central Mayorista"];
 
 export const COLORES_SUPERMERCADO: Record<MarcaSupermercado, string> = {
   "Jumbo":        "#1F8A3B",
   "Santa Isabel": "#E2231A",
   "Unimarc":      "#7B2D8E",
   "Tottus":       "#0E8FA8",
+  "Lider":             "#0071CE",
+  "Lider Express":     "#5AA9E6",
+  "aCuenta":           "#F28C00",
+  "Central Mayorista": "#1B3F8F",
+  "Alvi":              "#A50F2D",
+  "Super 10":          "#D9B300",
+  "Mass":              "#3A3A3A",
 };
 
 export const ETIQUETA_FORMATO_SUPERMERCADO: Record<FormatoSupermercado, string> = {
   hipermercado: "Hipermercado", supermercado: "Supermercado",
+  descuento: "Descuento", mayorista: "Mayorista",
 };
 
 // Tiene que coincidir con BANCOS en SCRAPER/BANCOS/bancos.py.

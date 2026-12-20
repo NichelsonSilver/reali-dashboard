@@ -100,7 +100,7 @@ FORMATOS_FERRETERIAS = {"hogar", "constructor", "ferreteria"}
 TIPOS_MASCOTAS = {"cadena"}
 FORMATOS_MASCOTAS = {"petshop"}
 TIPOS_SUPERMERCADOS = {"cadena"}
-FORMATOS_SUPERMERCADOS = {"hipermercado", "supermercado"}
+FORMATOS_SUPERMERCADOS = {"hipermercado", "supermercado", "descuento", "mayorista"}
 FUENTES_PUNTO = {"marca", "google"}
 TIPOS_GIMNASIOS = {"cadena"}
 FORMATOS_GIMNASIOS = {"gimnasio"}
@@ -300,7 +300,9 @@ VERTICALES = {
 def exportar(vertical, maestro_path, salida, solo_verificar=False):
     traducir, tipos, formatos = VERTICALES[vertical]
     maestro = pd.read_excel(maestro_path)
-    cerradas = maestro["estado"] == "cerrada"
+    # cerradas y los estados fuera de conteo (duplicado, reemplazada,
+    # trasladada) quedan en el maestro y no se publican
+    cerradas = ~maestro["estado"].isin(("activa", "cerrada_temporal"))
     maestro = maestro[~cerradas].reset_index(drop=True)
     df = traducir(maestro)
     problemas, avisos = validar(df, maestro, tipos, formatos)

@@ -235,13 +235,14 @@ def test_marcas_de_belleza_iguales_en_pipeline_tipo_y_constantes():
 
 @requiere_pipeline
 def test_marcas_de_supermercado_iguales_en_pipeline_tipo_y_constantes():
-    from maestro_supermercados import ADAPTADORES, CADENA, FORMATO, FORMATOS, TIPOS
+    from maestro_supermercados import ADAPTADORES, CADENA, FORMATO, FORMATOS, MARCAS_SII, TIPOS
     union = re.search(r"export type MarcaSupermercado =(.*?);", TYPES, re.S)
-    lista = re.search(r"export const MARCAS_SUPERMERCADO[^=]*= \[(.*?)\];", CONSTANTS, re.S)
+    lista = re.search(r"export const MARCAS_SUPERMERCADO[^=_]*= \[(.*?)\];", CONSTANTS, re.S)
     colores = re.search(r"export const COLORES_SUPERMERCADO[^=]*= \{(.*?)\};", CONSTANTS, re.S)
     assert union and lista and colores
-    pipeline = set(CADENA.values())
-    assert set(ADAPTADORES) == set(CADENA), "una marca del scraper sin cadena"
+    # siigoogle no es una marca: sus cadenas salen del nombre de la ficha (MARCAS_SII)
+    pipeline = set(CADENA.values()) | set(MARCAS_SII)
+    assert set(ADAPTADORES) == set(CADENA) | {"siigoogle"}, "una marca del scraper sin cadena"
     assert set(FORMATO) == pipeline and set(FORMATO.values()) <= set(FORMATOS)
     assert set(literales(union.group(1))) == pipeline, "types.ts ≠ CADENA"
     assert set(literales(lista.group(1))) == pipeline, "MARCAS_SUPERMERCADO ≠ CADENA"

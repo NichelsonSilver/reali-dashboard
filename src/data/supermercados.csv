@@ -13,3 +13,32 @@ unimarc-333,Unimarc Los Leones,Unimarc,cadena,supermercado,Gral. José Artigas 3
 unimarc-325,Unimarc Irarrázaval,Unimarc,cadena,supermercado,Av. Irarrázaval 4354,Ñuñoa,13120,Metropolitana,-33.454421,-70.583051,,marca,0,activa,,2026-12-02,2026-11
 unimarc-41,Unimarc Ignacio Carrera Pinto,Unimarc,cadena,supermercado,Av. Capitan Ignacio Carrera 3857,Ñuñoa,13120,Metropolitana,-33.4713313,-70.5910526,,google,0,activa,,2026-12-02,2026-11
 tottus-providencia,Tottus Providencia,Tottus,cadena,hipermercado,"Av. Bilbao 451, Providencia",Providencia,13123,Metropolitana,-33.4418716,-70.626242,,google,0,activa,,2026-12-02,2026-11
+mass-57,Mass Aguilucho,Mass,cadena,descuento,Aguilucho 3420,Providencia,13123,Metropolitana,-33.442521,-70.595861,Vende alcohol,marca,0,activa,,2026-12-19,2026-11
+mass-7,Mass Bremen,Mass,cadena,descuento,Av. Irarrázaval 5000,Ñuñoa,13120,Metropolitana,-33.453939,-70.577665,,marca,0,activa,,2026-12-19,2026-11
+mass-22,Mass Condell,Mass,cadena,descuento,Av. Providencia 395,Providencia,13123,Metropolitana,-33.435364,-70.628542,,marca,0,activa,,2026-12-19,2026-11
+mass-1,Mass Eliodoro,Mass,cadena,descuento,Eliodoro Yañez 1103,Providencia,13123,Metropolitana,-33.433847,-70.619367,Vende alcohol,marca,0,activa,,2026-12-19,2026-11
+mass-23,Mass Francisco Bilbao,Mass,cadena,descuento,Av. Francisco Bilbao 1356,Providencia,13123,Metropolitana,-33.439074,-70.615006,,marca,0,activa,,2026-12-19,2026-11
+mass-6,Mass Los Orientales,Mass,cadena,descuento,Eduardo Castillo Velasco 5500,Ñuñoa,13120,Metropolitana,-33.462095,-70.57467,,marca,0,activa,,2026-12-19,2026-11
+mass-63,Mass Providencia 2,Mass,cadena,descuento,Providencia 1178,Providencia,13123,Metropolitana,-33.429243,-70.621498,,marca,0,activa,,2026-12-19,2026-11
+lider-express-a1ffa5d408,Express de Lider,Lider Express,cadena,supermercado,Av. Providencia 1634,Providencia,13123,Metropolitana,-33.4267661,-70.6162023,,google,0,activa,,2026-12-19,2026-11
+lider-e9a32f002e,Supermercado Lider,Lider,cadena,hipermercado,Av. Américo Vespucio Sur 881,Ñuñoa,13120,Metropolitana,-33.4632894,-70.5747946,,google,0,activa,,2026-12-19,2026-11
+lider-4c35e80188,Supermercado Lider,Lider,cadena,hipermercado,Av. Irarrázaval 2928,Ñuñoa,13120,Metropolitana,-33.4530562,-70.6007898,,google,0,activa,,2026-12-19,2026-11
+lider-express-e87ba88078,Líder Express Plaza Egaña,Lider Express,cadena,supermercado,Av. Irarrázaval 5353,Ñuñoa,13120,Metropolitana,-33.4537001,-70.574815,,google,0,activa,,2026-12-19,2026-11
+lider-express-8db174257b,Lider Express,Lider Express,cadena,supermercado,Av. Grecia 245,Ñuñoa,13120,Metropolitana,-33.455821,-70.6269026,,google,0,activa,,2026-12-19,2026-11
+lider-express-80b460ebb5,Lider Express,Lider Express,cadena,supermercado,Av. Irarrázaval Av. 2401,Ñuñoa,13120,Metropolitana,-33.4544538,-70.606673,,google,0,activa,,2026-12-19,2026-11
+lider-express-3ee2a40a13,Lider Express,Lider Express,cadena,supermercado,Av. Pedro de Valdivia 1885,Providencia,13123,Metropolitana,-33.4399686,-70.6082536,,google,0,activa,,2026-12-19,2026-11
+lider-express-59782e3d34,Express de Lider,Lider Express,cadena,supermercado,Av. Sta. Isabel 168,Providencia,13123,Metropolitana,-33.4467564,-70.6293403,,google,0,activa,,2026-12-19,2026-11
+lider-express-7a0158b211,Lider Express,Lider Express,cadena,supermercado,Av. Nueva Providencia 2249,Providencia,13123,Metropolitana,-33.422854,-70.6085361,,google,0,activa,,2026-12-19,2026-11
+lider-express-0e1e619ead,Express de Lider,Lider Express,cadena,supermercado,José Domingo Cañas 1580,Ñuñoa,13120,Metropolitana,-33.4557267,-70.6148478,,google,0,activa,,2026-12-19,2026-11
+lider-express-0e06de9040,Lider Express,Lider Express,cadena,supermercado,Manuel Montt 80,Providencia,13123,Metropolitana,-33.4293399,-70.6198316,,google,0,activa,,2026-12-19,2026-11
+lider-express-0c37a7a72f,Lider Express,Lider Express,cadena,supermercado,Rancagua 0180,Providencia,13123,Metropolitana,-33.4407539,-70.6306076,,google,0,activa,,2026-12-19,2026-11
+lider-express-b51baf275e,Express de Lider,Lider Express,cadena,supermercado,Av. Salvador 1822,Ñuñoa,13120,Metropolitana,-33.4496475,-70.6211449,,google,0,activa,,2026-12-19,2026-11
+lider-express-a04af69e41,Express de Lider,Lider Express,cadena,supermercado,Coventry 601,Ñuñoa,13120,Metropolitana,-33.4486333,-70.5804264,,google,0,activa,,2026-12-19,2026-11
+lider-express-9e86fc1811,Express de Lider,Lider Express,cadena,supermercado,Eliodoro Yáñez 1371,Providencia,13123,Metropolitana,-33.4331556,-70.6166214,,google,0,activa,,2026-12-19,2026-11
+lider-express-e00db10c71,Lider Express,Lider Express,cadena,supermercado,Av. Irarrázaval 710,Ñuñoa,13120,Metropolitana,-33.4533481,-70.622448,,google,0,activa,,2026-12-19,2026-11
+lider-express-06ba7eb5f3,Lider Express,Lider Express,cadena,supermercado,Alcalde Jorge Monckeberg 1911,Ñuñoa,13120,Metropolitana,-33.4723736,-70.5874159,,google,0,activa,,2026-12-19,2026-11
+lider-express-b59b9464c7,Express de Lider,Lider Express,cadena,supermercado,Av. Los Leones 1881,Providencia,13123,Metropolitana,-33.4366381,-70.601363,,google,0,activa,,2026-12-19,2026-11
+lider-express-c01556f949,Express de Lider,Lider Express,cadena,supermercado,Av. Pedro de Valdivia 5359,Ñuñoa,13120,Metropolitana,-33.4729943,-70.6065183,,google,0,activa,,2026-12-19,2026-11
+lider-express-ba23903860,Express de Lider,Lider Express,cadena,supermercado,Av. Tobalaba 1175,Providencia,13123,Metropolitana,-33.4254827,-70.5925716,,google,0,activa,,2026-12-19,2026-11
+lider-express-g-334454-706197,Lider Express,Lider Express,cadena,supermercado,Av. Sta. Isabel 861,Providencia,13123,Metropolitana,-33.4453536,-70.6197272,,google,0,activa,,2026-12-19,2026-11
+lider-express-g-334228-705966,Lider Express,Lider Express,cadena,supermercado,Las Camelias 2875,Providencia,13123,Metropolitana,-33.4228184,-70.5965925,,google,0,activa,,2026-12-19,2026-11
