@@ -20,6 +20,7 @@ import {
 import { ResultadoApertura, conLambda, lambdasDisponibles, referenciaVenta, simularApertura, ventasBase } from "../utils/ventasHuff";
 import { useModeloVentas } from "../hooks/useModeloVentas";
 import { ScoreSitio, CLASES_SCORE, calcularScore } from "../utils/scoring";
+import { TOKEN_MAPILLARY } from "../utils/mapillary";
 import { useCapaNSE, useManzanasRM, Manzanas } from "../hooks/useGeoCapas";
 
 
@@ -62,7 +63,7 @@ function urlSatelital(p: Punto, radioM: number, w = 640, h = 420): string {
 
 function useFotoMapillary(sitio: Punto | null) {
   const [url, setUrl] = useState<string | null>(null);
-  const token = import.meta.env.VITE_MAPILLARY_TOKEN as string | undefined;
+  const token = TOKEN_MAPILLARY;
   useEffect(() => {
     setUrl(null);
     if (!sitio || !token) return;
@@ -475,7 +476,7 @@ export default function PageSitios({ farmacias: todas }: { farmacias: Farmacia[]
                     onClick={() => inputFoto.current?.click()}
                     style={{ height: 144, borderRadius: 8, border: "1.5px dashed #CBC5B5", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#8A92A3", fontSize: 11.5, textAlign: "center", padding: 10 }}
                   >
-                    {import.meta.env.VITE_MAPILLARY_TOKEN
+                    {TOKEN_MAPILLARY
                       ? "Sin foto de calle en este punto — clic para subir una foto de la fachada"
                       : "Clic para subir una foto de la fachada"}
                   </div>

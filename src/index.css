@@ -139,6 +139,7 @@ input[type="checkbox"] { accent-color: var(--accent-strong); }
   background: var(--bone); border: 1px solid var(--border); border-radius: 6px;
   color: var(--ink-2); font-size: 11px; text-decoration: none;
 }
+.fpopup button.sv { width: 100%; cursor: pointer; font-family: inherit; }
 .fpopup .sv:hover {
   background: rgba(245, 165, 36, 0.12);
   color: var(--accent-text);

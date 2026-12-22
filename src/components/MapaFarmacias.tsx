@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, type CSSProperties } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback, type CSSProperties } from "react";
 import { MapContainer, TileLayer, GeoJSON, useMap } from "react-leaflet";
 import type { Feature } from "geojson";
 import L from "leaflet";
@@ -31,6 +31,9 @@ import { useCalorHex, type ModoCalor } from "../hooks/useCalorHex";
 import CapaCalor, { PALETA_DEMANDA, PALETA_PASO, PALETA_SCORE, escapeHtml, fmtMM, pct } from "./CapaCalor";
 import { CLASES_SCORE } from "../utils/scoring";
 import { CADENA_CLIENTE, CADENAS_EVALUABLES, tieneRed } from "../constants";
+import { TOKEN_MAPILLARY } from "../utils/mapillary";
+import CapaCoberturaMapillary, { COLOR_MAPILLARY } from "./CapaCoberturaMapillary";
+import VisorMapillary, { MarcadorCamara, type ObjetivoVisor, type PosicionCamara } from "./VisorMapillary";
 import { esMovil } from "../hooks/useEsMovil";
 
 function mailtoReporte(f: Farmacia): string {
@@ -75,12 +78,20 @@ function popupHTML(f: Farmacia, col: string): string {
       ${f.horario ? row("Horario", f.horario) : ""}
       ${f.telefono ? row("Teléfono", f.telefono) : ""}
     </div>
-    <a href="${svUrl}" target="_blank" rel="noreferrer" class="sv">
+    ${TOKEN_MAPILLARY
+      ? `<button type="button" class="sv" data-visor-lat="${f.lat}" data-visor-lon="${f.lon}" data-visor-titulo="${escapeHtml(f.nombre)}">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="5" r="2"/><path d="M12 7v6"/><path d="M8 11l4 2 4-2"/><path d="M6 20c1.5-1.5 6-2 6-2s4.5.5 6 2"/>
+      </svg>
+      Ver la calle aquí
+    </button>
+    <a href="${svUrl}" target="_blank" rel="noreferrer" class="rep">o en Google Street View ↗</a>`
+      : `<a href="${svUrl}" target="_blank" rel="noreferrer" class="sv">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="5" r="2"/><path d="M12 7v6"/><path d="M8 11l4 2 4-2"/><path d="M6 20c1.5-1.5 6-2 6-2s4.5.5 6 2"/>
       </svg>
       Ver en Street View
-    </a>
+    </a>`}
     <a href="${mailtoReporte(f)}" class="rep" title="Abre tu cliente de correo con el reporte prearmado">
       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
@@ -358,6 +369,28 @@ const ENTORNO = {
 
 interface ResultadoBusqueda { lat: number; lon: number; display: string; }
 
+// Los popups son HTML de Leaflet, que corta la propagación del clic: el botón
+// "Ver la calle aquí" se engancha al abrir cada popup.
+function EnlacesVisor({ onAbrir }: { onAbrir: (o: ObjetivoVisor) => void }) {
+  const map = useMap();
+  useEffect(() => {
+    const alAbrir = (e: L.PopupEvent) => {
+      const el = e.popup.getElement()?.querySelector<HTMLElement>("[data-visor-lat]");
+      if (!el) return;
+      el.onclick = () => {
+        onAbrir({
+          lat: Number(el.dataset.visorLat),
+          lon: Number(el.dataset.visorLon),
+          titulo: el.dataset.visorTitulo,
+        });
+      };
+    };
+    map.on("popupopen", alAbrir);
+    return () => { map.off("popupopen", alAbrir); };
+  }, [map, onAbrir]);
+  return null;
+}
+
 function BuscadorEfecto({ resultado }: { resultado: ResultadoBusqueda | null }) {
   const map = useMap();
   useEffect(() => {
@@ -436,6 +469,12 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
   const [buscando, setBuscando] = useState(false);
   const [errorBusqueda, setErrorBusqueda] = useState<string | null>(null);
   const [resultadoBusqueda, setResultadoBusqueda] = useState<ResultadoBusqueda | null>(null);
+  // Fotos a nivel de calle (Mapillary): la capa de cobertura y el visor.
+  const [coberturaOn, setCoberturaOn] = useState(false);
+  const [objetivoVisor, setObjetivoVisor] = useState<ObjetivoVisor | null>(null);
+  const [camara, setCamara] = useState<PosicionCamara | null>(null);
+  const abrirVisor = useCallback((o: ObjetivoVisor) => setObjetivoVisor(o), []);
+  const clicCobertura = useCallback((lat: number, lon: number) => setObjetivoVisor({ lat, lon }), []);
   const comunasOn = territorio === "comunas";
   const manzanasOn = territorio === "manzanas";
   const modoCalor: ModoCalor | null = territorio === "score" || territorio === "demanda" || territorio === "paso" ? territorio : null;
@@ -640,7 +679,14 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
         {on("belleza") && <CapaMarcas puntos={mapa.belleza} aspecto={ENTORNO.belleza.aspecto} popup={ENTORNO.belleza.popup} logos={logosOn} alFondo />}
         {farmaciasOn && <CapaMarcas puntos={farmacias} aspecto={aspectoFarmacia} popup={popupFarmacia} logos={logosOn} />}
         <BuscadorEfecto resultado={resultadoBusqueda} />
+        {coberturaOn && <CapaCoberturaMapillary onClic={clicCobertura} />}
+        <EnlacesVisor onAbrir={abrirVisor} />
+        <MarcadorCamara camara={objetivoVisor ? camara : null} />
       </MapContainer>
+
+      {objetivoVisor && (
+        <VisorMapillary objetivo={objetivoVisor} onCerrar={() => setObjetivoVisor(null)} onCamara={setCamara} />
+      )}
 
       {/* Buscador de dirección */}
       <div className="mapa-buscador" style={{
@@ -764,6 +810,20 @@ export default function MapaFarmacias({ farmacias, region, comuna, onComunaClick
             {RUBROS.filter((r) => !r.principal).map(filaRubro)}
           </div>
         )}
+
+        {TOKEN_MAPILLARY && (<>
+          <div style={{ ...titulo, marginTop: 6 }}>Calle</div>
+          <label style={filaPanel} title="Calles con fotos de Mapillary. Clic sobre una línea verde abre la foto">
+            <input type="checkbox" checked={coberturaOn} onChange={(e) => setCoberturaOn(e.target.checked)} />
+            <span style={{ width: 12, height: 3, borderRadius: 2, background: COLOR_MAPILLARY, flexShrink: 0 }} />
+            Fotos de la calle
+          </label>
+          {coberturaOn && (
+            <div style={{ fontSize: 9.5, color: C.text3, margin: "-2px 0 6px 18px", maxWidth: 180, lineHeight: 1.3 }}>
+              Clic sobre una línea verde para ver la foto más cercana
+            </div>
+          )}
+        </>)}
 
         <div style={{ ...titulo, marginTop: 6 }}>Territorio</div>
 
